@@ -39,9 +39,9 @@ That pulls cairn's image for that one platform, saves it to `dist/`, pulls the
 packaged chart, and **verifies both signatures before anything moves**, which is
 the step you cannot repeat once the line is cut.
 
-It needs `docker`, `helm` and
-[`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/) on the
-connected machine, and without cosign it stops before downloading anything.
+It needs `docker` and `helm` on the connected machine. cosign runs from its own
+image, pulled first, and if that pull fails the recipe stops before downloading
+any of cairn.
 
 It deliberately stops there. **Gatus, its chart and the icons are still yours to
 fetch**, the icons above all. Read on: the sections below are what the recipe

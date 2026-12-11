@@ -57,12 +57,14 @@ demo-rebuild:
 save version platform="":
     #!/usr/bin/env bash
     set -euo pipefail
-    # Checked before anything is fetched. A missing cosign fails the verify
-    # below exactly the way a bad signature does, and it used to fail there,
-    # after the pulls: the recipe printed "nothing here is trustworthy" about a
-    # release that was fine, and left unverified files in dist/, the directory
-    # that crosses the gap.
-    command -v cosign >/dev/null || { echo "cosign is not installed, and without it this recipe cannot check a signature: https://docs.sigstore.dev/cosign/system_config/installation/" >&2; exit 1; }
+    # cosign from its own image, as verify runs it, so the recipe needs nothing
+    # docker does not already give it. Pulled before anything else on purpose:
+    # a cosign that is not there fails the verify below exactly the way a bad
+    # signature does, and it used to fail there, after the pulls: the recipe
+    # printed "nothing here is trustworthy" about a release that was fine, and
+    # left unverified files in dist/, the directory that crosses the gap.
+    cosign_img=ghcr.io/sigstore/cosign/cosign:latest
+    docker pull -q "$cosign_img" >/dev/null || { echo "could not pull $cosign_img, and without it this recipe cannot check a signature" >&2; exit 1; }
     # docker save exports the platform you pulled and nothing else, so this is
     # an argument rather than an assumption: preparing an amd64 cluster from
     # an arm64 laptop is the classic way to learn that at CrashLoopBackOff
@@ -95,7 +97,7 @@ save version platform="":
     # log, so it is not something you get to do on the other side of the gap.
     # Both write their summary to stderr, hence 2>&1 and not just >/dev/null.
     for ref in morgankryze/cairn ghcr.io/morgankryze/charts/cairn; do
-      cosign verify "$ref:{{ version }}" \
+      docker run --rm "$cosign_img" verify "$ref:{{ version }}" \
         --certificate-identity-regexp '^https://github.com/MorganKryze/cairn/' \
         --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null 2>&1 \
         || { echo "cosign could not verify $ref:{{ version }}; nothing here is trustworthy" >&2; exit 1; }
