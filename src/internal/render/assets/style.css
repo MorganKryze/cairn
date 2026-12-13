@@ -344,6 +344,9 @@ header { padding-block: 1.4rem; }
 /* ---- welcome note ---- */
 
 [data-noabout] .about { display: none; }
+/* Dismissing hands focus to <main> (about.js), a landing spot rather than a
+   control, so it draws no ring; the next Tab goes on from where the note was. */
+#main:focus { outline: none; }
 /* The dismiss button takes a column of its own, sized to its label, so the
    text stops short of it in every language: "Masquer" and "Ausblenden" are
    not the same width, and a fixed end padding sized for one ran the other
@@ -562,6 +565,10 @@ header { padding-block: 1.4rem; }
   background: var(--faint);
   border: 1px solid var(--border);
   border-radius: .45rem;
+  /* A key chord reads left to right in every language: on an Arabic page the
+     bidi algorithm put the K before the command sign. */
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 /* The hint names a key a touch screen has none of, and on a phone its 51px are
    what the placeholder needs: "Chercher un outil…" had 109px of the 123 it

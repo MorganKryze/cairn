@@ -23,7 +23,15 @@
     const root = document.documentElement;
     const h = root.getAttribute('data-about') || 'off';
     document.cookie = `about=${h}; path=${path}; max-age=31536000; samesite=lax${secure}`;
-    const hide = () => root.setAttribute('data-noabout', '');
+    // The button goes with the note, and a focused element that leaves the
+    // page drops focus back to the top of it. <main> takes it instead, so the
+    // next Tab lands on what followed the note.
+    const hide = () => {
+      const had = document.activeElement === x;
+      root.setAttribute('data-noabout', '');
+      const main = document.getElementById('main');
+      if (had && main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+    };
     const note = x.closest('.about');
     if (!note || !note.animate) return hide();
     // Fade, then close the gap, so the page below rises into the space rather
