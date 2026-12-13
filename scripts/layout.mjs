@@ -946,6 +946,8 @@ for (const width of WIDTHS) {
       const p = await ctx.newPage();
       await p.goto(`${DEMO}fr/`);
       await p.click("#about-x");
+      // the note fades before it goes, reduced motion included
+      await p.waitForFunction(() => document.documentElement.hasAttribute("data-noabout"), null, { timeout: 2000 }).catch(() => {});
       const now = await p.evaluate(fold);
       await p.reload();
       const later = await p.evaluate(fold);

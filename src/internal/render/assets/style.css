@@ -96,6 +96,9 @@
   /* The rail's diamond, named because the spine has to be centred on it and a
      second literal would drift from the first. */
   --toc-mark: .42rem;
+  /* Every floating surface opens on this curve: fast off the mark, so the
+     surface answers the click before it settles. */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -296,7 +299,7 @@ header { padding-block: 1.4rem; }
   color: var(--fg);
 }
 .langs-menu summary::-webkit-details-marker { display: none; }
-.langs-menu summary svg { width: .85rem; height: .85rem; color: var(--muted); }
+.langs-menu summary svg { width: .85rem; height: .85rem; color: var(--muted); transition: transform .2s var(--ease-out); }
 .langs-menu[open] summary svg { transform: rotate(180deg); }
 .langs-menu summary:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .langs-menu nav {
@@ -312,6 +315,17 @@ header { padding-block: 1.4rem; }
   border-radius: .7rem;
   box-shadow: var(--shadow-lift);
   z-index: 10;
+  transform-origin: right top;
+}
+/* Grown out of the button, from its corner, so the menu reads as the button's
+   own. Opening only: a pick leaves the page, and a second click or Escape
+   wants it gone at once. A keyframe and not @starting-style, which never
+   fires here: a closed <details> keeps its content styled under
+   content-visibility, so opening is no first style to start from. */
+[dir="rtl"] .langs-menu nav { transform-origin: left top; }
+.langs-menu[open] nav { animation: surface-in .16s var(--ease-out); }
+@keyframes surface-in {
+  from { opacity: 0; transform: scale(.96); }
 }
 .langs-menu nav a,
 .langs-menu nav [aria-current] {
@@ -330,15 +344,19 @@ header { padding-block: 1.4rem; }
 /* ---- welcome note ---- */
 
 [data-noabout] .about { display: none; }
+/* The dismiss button takes a column of its own, sized to its label, so the
+   text stops short of it in every language: "Masquer" and "Ausblenden" are
+   not the same width, and a fixed end padding sized for one ran the other
+   over the first line. Without JavaScript the button is hidden and the column
+   closes to nothing. */
 .about {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   margin: 2.2rem 0 2.4rem;
-  /* Logical, not physical: the close button sits at inset-inline-end, so under
-     RTL a physical end padding stayed put while the button moved across and
-     landed on the text. The end padding is the button's 2.75rem, its .8rem
-     inset and a gap, so the text never runs under it. */
   padding-block: 1.3rem;
-  padding-inline: 1.5rem 4.2rem;
+  padding-inline: 1.5rem .8rem;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -367,8 +385,26 @@ header { padding-block: 1.4rem; }
 .about-sum::-webkit-details-marker { display: none; }
 .about-sum:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: var(--radius); }
 .about-info { width: 1.05rem; height: 1.05rem; flex: none; color: var(--accent-ink); }
-.about-chev { width: .9rem; height: .9rem; flex: none; color: var(--muted); transition: transform .16s; }
+.about-chev { width: .9rem; height: .9rem; flex: none; color: var(--muted); transition: transform .28s cubic-bezier(.23, 1, .32, 1); }
 .about-fold[open] .about-chev { transform: rotate(180deg); }
+/* Opening the fold pushes the directory down by the whole note. Where a
+   height can travel to auto, the note grows into place and folds back on the
+   same path; any other browser opens it in one frame, as before. Phone screens
+   only, since a wide screen and paper show the note whole. */
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+  @media screen and (max-width: 44rem) and (prefers-reduced-motion: no-preference) {
+    .about-fold {
+      interpolate-size: allow-keywords;
+      transition: padding-block-end .28s cubic-bezier(.23, 1, .32, 1);
+    }
+    .about-fold::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size .28s cubic-bezier(.23, 1, .32, 1), content-visibility .28s allow-discrete;
+    }
+    .about-fold[open]::details-content { block-size: auto; }
+  }
+}
 @supports selector(::details-content) {
   @media (min-width: 44.01rem), print {
     .about-fold::details-content { content-visibility: visible; display: contents; }
@@ -376,53 +412,53 @@ header { padding-block: 1.4rem; }
   }
 }
 
-/* A glyph at rest, the word unfurled beside it on hover or focus. Swapping
-   display between the two cannot be animated, since display does not
-   interpolate, and it took the cross away at the instant the pointer landed on
-   it. Clipping a nowrap row keeps both parts on screen and gives the width
-   something to travel. */
+/* Said in words, not a bare cross: the note goes away for a year, and a
+   label that only appeared under the pointer told nobody that before they
+   aimed at it. Drawn as the back chip is drawn, outlined and filled on hover,
+   33px of ink on a 44px button: the pill is the ::before, inset the same on
+   every side, so the target keeps its height without the note's heaviest
+   shape being the way out of it, and the focus ring, pulled in by that inset,
+   hugs the pill. Pulled up by the gap between the first line's height and the
+   button's, so the chip sits on that line. The word alone: a cross beside it
+   read as closing for now, and the note goes for a year. */
 .about-x {
-  position: absolute;
-  top: .8rem;
-  inset-inline-end: .8rem;
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: .32rem;
-  /* Folded it is a disc, not a pill: as wide as it is tall. The border, the
-     glyph and the two paddings have to add up to exactly that, border pixel
-     included, or the box goes oval and the cross sits off centre. 2.75rem at
-     every width, since a pointer is a thumb on a touch laptop too. */
-  --x-disc: 2.75rem;
-  --x-glyph: .8rem;
-  height: var(--x-disc);
-  max-width: var(--x-disc);
-  overflow: hidden;
-  padding: 0 calc((var(--x-disc) - var(--x-glyph)) / 2 - 1px);
-  border: 1px solid var(--border);
+  min-height: 2.75rem;
+  margin-block-start: calc((1.7 * 1.0625rem - 2.75rem) / 2);
+  margin-inline-start: .7rem;
+  padding: 0 1rem;
+  border: 0;
   border-radius: 999px;
-  background: var(--faint);
+  background: none;
   color: var(--muted);
   font: inherit;
-  font-size: .78rem;
+  font-size: .82rem;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: max-width .3s cubic-bezier(.2, .7, .3, 1), color .16s, border-color .16s;
+  transition: color .16s;
 }
-/* flex: none, or the glyph is what gives way when the box is clipped */
-.about-x svg { width: var(--x-glyph); height: var(--x-glyph); flex: none; }
-.about-x span { opacity: 0; transition: opacity .18s; }
-/* Wide only. This button is absolute at the end of the folded row on a phone,
-   and unfurled there it would lay its label across the row's own words. */
-@media (min-width: 44.01rem) {
-  .about-x:hover, .about-x:focus-visible {
-    max-width: 14rem;
-    color: var(--fg);
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-  }
-  .about-x:hover span, .about-x:focus-visible span { opacity: 1; }
+.about-x::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  transition: background-color .16s, border-color .16s, transform .1s ease-out;
 }
+.about-x svg { display: none; width: 1.15rem; height: 1.15rem; flex: none; }
+.about-x:hover { color: var(--card); }
+.about-x:hover::before { background: var(--accent-ink); border-color: var(--accent-ink); }
+.about-x:active::before { transform: scale(.97); }
 .about-x:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+@media (min-width: 44.01rem) {
+  .about-x:focus-visible { outline-offset: calc(2px - .3rem); }
+}
 
 /* Width on the wrapper: as a flex item the box would otherwise size to its own
    max-content and stop short of the inline end. A search field keeps room for
@@ -491,6 +527,30 @@ header { padding-block: 1.4rem; }
   color: inherit;
 }
 .search-box input:focus { outline: none; }
+/* The engine's own clear cross came in its own blue in light and a heavy white
+   in dark, the one ink on the bar the palette did not choose. Drawn as a mask
+   it takes --muted and the glyph stroke the search icon has. The box is the
+   target, not the glyph: 28px tall to a pointer, 44px to a thumb, which the
+   input's 44px content box holds without growing. Narrow to a pointer: the
+   field keeps the box's width even while it is hidden, and at 28px wide the
+   French placeholder lost its last 3px under Linux fonts. */
+.search-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.75rem;
+  margin: 0;
+  background-color: var(--muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M17 7 7 17M7 7l10 10'/%3E%3C/svg%3E") center / .95rem no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M17 7 7 17M7 7l10 10'/%3E%3C/svg%3E") center / .95rem no-repeat;
+  cursor: pointer;
+  transition: background-color .16s;
+}
+.search-box input::-webkit-search-cancel-button:hover { background-color: var(--fg); }
+@media (hover: none) {
+  .search-box input::-webkit-search-cancel-button { inline-size: 2.75rem; block-size: 2.75rem; }
+}
 .search-kbd {
   flex: none;
   margin-inline-end: .5rem;
@@ -733,6 +793,7 @@ header { padding-block: 1.4rem; }
     background: var(--card);
     font-size: .85rem;
     white-space: nowrap;
+    transition: color .16s, background-color .16s, border-color .16s, transform .16s cubic-bezier(.23, 1, .32, 1);
   }
   .toc-mark { display: none; }
   /* No current one. A chip row is a set of buttons that take you somewhere,
@@ -745,6 +806,18 @@ header { padding-block: 1.4rem; }
     font-weight: inherit;
     border-color: var(--border);
     background: var(--card);
+  }
+  /* The hover rule for outlined controls, which the chips were the one
+     exception to: muted text turning --fg was all a pointer got. Pointers only,
+     so no chip stays lit under a thumb, and the current chip fills like any
+     other, so hover never reads as a place. The press is not gated: a thumb has
+     no hover, so it is the only answer a tap gets before the page scrolls. */
+  @media (hover: hover) {
+    .toc a:hover,
+    .toc a[aria-current]:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--card); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .toc a:active { transform: scale(.97); }
   }
 }
 
@@ -797,14 +870,28 @@ html { scrollbar-gutter: stable; }
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  transition: border-color .16s, transform .16s, box-shadow .16s;
+  transition: border-color .16s, transform .2s cubic-bezier(.23, 1, .32, 1), box-shadow .2s cubic-bezier(.23, 1, .32, 1);
   /* every card names its badge --state, and each note finds its own */
   anchor-scope: --state;
 }
-.card:hover {
-  border-color: color-mix(in oklab, var(--accent) 55%, var(--border));
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lift);
+/* Only where a pointer hovers: a tap left the card lifted after the visitor
+   came back to the page, a hover that no pointer was making. */
+@media (hover: hover) {
+  .card:hover {
+    border-color: color-mix(in oklab, var(--accent) 55%, var(--border));
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+/* The press: the card settles back toward the page while the service link is
+   held, on touch as with a mouse, so the click is felt before the page leaves.
+   Keyed to the name link, which the stretched overlay makes the whole card, so
+   a press on the pill, the detail glyph or the badge does not move the card. */
+@media (prefers-reduced-motion: no-preference) {
+  .card:not(.card-off):has(.card-name:active) {
+    transform: translateY(-1px) scale(.985);
+    transition-duration: .16s, .08s, .08s;
+  }
 }
 /* The keyboard-selected match, the card Enter opens. The focus stays in the
    search field, so this border is the only sign of where the keyboard is: a
@@ -932,9 +1019,7 @@ a.flag::before,
   .card:not(:hover, :focus-within) a.flag::before { inset-inline: calc(-.5rem - 1px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* the dismiss button keeps the fold and loses only the travel: it is
-     absolute over the note and has no room to unfurl */
-  .about-x, .about-x span { transition: none; }
+  .about-x:active::before { transform: none; }
   header, .nav-links, .card-badge { transition: none; }
 }
 /* Where a service stands, declared and not measured, so it carries no dot: the
@@ -1027,6 +1112,22 @@ a.flag::before,
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: break-word;
+  /* It grows out of its badge rather than appearing whole over the card, and
+     goes quicker than it came: by then it has been read. display and overlay
+     ride along so the closing frames still paint before the top layer lets
+     it go. */
+  opacity: 0;
+  transform: scale(.96);
+  transition: opacity .12s, transform .12s, display .12s allow-discrete, overlay .12s allow-discrete;
+}
+.state-note:popover-open {
+  opacity: 1;
+  transform: none;
+  transition-duration: .18s;
+  transition-timing-function: var(--ease-out);
+}
+@starting-style {
+  .state-note:popover-open { opacity: 0; transform: scale(.96); }
 }
 /* Above its badge and from the badge's start edge, so the card it explains
    stays readable. A badge near the top of the screen has no room above, and
@@ -1041,7 +1142,11 @@ a.flag::before,
     inset: auto;
     margin-block: .45rem;
     margin-inline: 0 .75rem;
+    /* the badge's corner in the usual case, above it; a flipped note still
+       grows from that edge, four percent off, which reads as the same move */
+    transform-origin: left bottom;
   }
+  [dir="rtl"] .state-note { transform-origin: right bottom; }
 }
 
 /* The two disabling states. A film over the card rather than lighter text: the
@@ -1055,7 +1160,7 @@ a.flag::before,
   /* not a link any more, so not a pointer and nothing to lift */
   cursor: default;
 }
-.card-off:hover { transform: none; border-color: var(--border); }
+.card-off:hover { transform: none; border-color: var(--border); box-shadow: none; }
 .card-off .card-name,
 .card-off .card-desc { color: var(--muted); }
 .card-off .tile { filter: grayscale(1); }
@@ -1102,6 +1207,10 @@ a.flag::before,
    detail glyph are raised above it and stay independently clickable. */
 .card-name::after { content: ""; position: absolute; inset: 0; z-index: 0; }
 .card:has(.card-name:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* The card's ring is the indicator, so the browser's own on the name went: it
+   drew a second, blue box inside the first. Scoped by the same :has() so an
+   engine without it keeps the browser's ring rather than none. */
+.card:has(.card-name:focus-visible) .card-name:focus-visible { outline: none; }
 .card-desc { color: var(--muted); font-size: .95rem; }
 /* sign_in: a lock after the name, bound to its last word so a wrapped name
    never strands it alone on a line. Raised above the stretched link only so
@@ -1255,7 +1364,7 @@ a.status-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offs
   font-weight: 500;
   color: var(--muted);
   text-decoration: none;
-  transition: color .16s, border-color .16s, background .16s;
+  transition: color .16s, border-color .16s, background .16s, transform .12s var(--ease-out);
 }
 .back-glyph { width: .85rem; height: .85rem; flex: none; }
 /* The fill moves, like every other outlined control here. Tinting the text and
@@ -1351,6 +1460,11 @@ a.status-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offs
   font-weight: 470;
   font-size: clamp(1.9rem, 4.5vw, 2.7rem);
   letter-spacing: -.015em;
+  /* The body's 1.6 left 18px of leading between a wrapped name's lines at 390:
+     three lines that read as three headings. Display leading, and lines of even
+     length rather than one word left alone on the last. */
+  line-height: 1.12;
+  text-wrap: balance;
 }
 .detail .lead { font-size: 1.2rem; margin-top: 1.4rem; }
 /* The sign_in note. A tinted block and no colour of its own: it is
@@ -1478,6 +1592,11 @@ a.status-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offs
 
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 .btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* Pressed, the control gives a little under the pointer, so the tap is
+   answered before the page or the dialog moves. The lift goes too: a
+   button held down is not raised. */
+.btn:active { transform: scale(.97); box-shadow: var(--shadow); }
+.back:active, .leave-copy:active, .leave-stay:active { transform: scale(.97); }
 
 /* ---- leaving the site ----
    A native <dialog>, so ::backdrop, the focus trap and Escape are the browser's
@@ -1491,6 +1610,22 @@ a.status-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offs
   padding: 1.6rem;
   max-width: min(34rem, calc(100vw - 2rem));
   box-shadow: var(--shadow-lift);
+  /* It fades in with the dim behind it and does not grow out of the link
+     that called it: a modal belongs to the whole page. Opacity alone, so its
+     box is final from the first frame and a tap lands where it is drawn; a
+     scale had Continue 42.4px tall for the first frames on a phone. Leaving
+     is quicker than arriving. display and overlay ride along so the closing
+     frames still paint. */
+  opacity: 0;
+  transition: opacity .14s, display .14s allow-discrete, overlay .14s allow-discrete;
+}
+.leave[open] {
+  opacity: 1;
+  transition-duration: .2s;
+  transition-timing-function: var(--ease-out);
+}
+@starting-style {
+  .leave[open] { opacity: 0; }
 }
 /* A modal dialog takes the interaction but not the scroll: under a wheel or a
    thumb the page still travels behind it. Keyed on the dialog's own open state
@@ -1502,7 +1637,16 @@ html:has(dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
-.leave::backdrop { background: light-dark(rgba(20, 30, 28, .38), rgba(0, 0, 0, .62)); }
+/* The page dims as the dialog arrives rather than a frame before it. */
+.leave::backdrop {
+  background: light-dark(rgba(20, 30, 28, .38), rgba(0, 0, 0, .62));
+  opacity: 0;
+  transition: opacity .14s, display .14s allow-discrete, overlay .14s allow-discrete;
+}
+.leave[open]::backdrop { opacity: 1; transition-duration: .2s; }
+@starting-style {
+  .leave[open]::backdrop { opacity: 0; }
+}
 .leave h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0 0 .6rem; }
 .leave-body { margin: 0 0 1rem; color: var(--muted); }
 /* The address, split in two because the origin says who you are about to talk
@@ -1532,6 +1676,7 @@ html:has(dialog[open]) {
   background: transparent;
   color: var(--fg);
   cursor: pointer;
+  transition: transform .12s var(--ease-out);
 }
 .leave-copy:hover, .leave-stay:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--card); }
 .leave-copy:focus-visible, .leave-stay:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
@@ -2003,11 +2148,23 @@ footer { margin-top: 1rem; }
     box-shadow: var(--shadow-lift);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-.4rem);
+    /* Grown from the burger's corner like the language menu, on the same
+       curve, and gone quicker than it came; it used to drift down 6.4px from
+       its centre on a plain ease, the one surface with its own motion. */
+    transform: scale(.96);
+    transform-origin: left top;
     pointer-events: none;
-    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+    transition: opacity .12s, transform .12s, visibility .12s;
   }
-  .nav[open] .nav-links { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  [dir="rtl"] .nav-links { transform-origin: right top; }
+  .nav[open] .nav-links {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition-duration: .16s;
+    transition-timing-function: var(--ease-out);
+  }
   .nav-links .menu-link { display: flex; justify-content: flex-start; padding: 0 .6rem; border-radius: .5rem; }
   .nav-links .menu-link:hover { background: var(--faint); }
   .search { flex: 1; min-width: 0; margin-inline-start: 0; width: auto; }
@@ -2019,15 +2176,32 @@ footer { margin-top: 1rem; }
 
   /* The welcome note folds to one 44px row with the dismiss cross at its end,
      so the first card shows without scrolling: on the demo at 390 by 844 it
-     sat 800px down with the note open. The open fold gets its padding back
-     and pulls the row out to the box's edge, where it was when closed. */
+     sat 800px down with the note open. The fold keeps its inline padding
+     open or closed, so the text does not reflow while it folds away, and
+     pulls the row out to the box's edge. */
   .tagline { margin-block-start: 1.2rem; font-size: 1.08rem; line-height: 1.45; }
   .tagline + .about { margin-block-start: .8rem; }
   .about { margin-block: .8rem 0; padding-block: 0; padding-inline: 0 2.9rem; }
-  .about-sum { padding-inline: 1rem .4rem; }
-  .about-fold[open] { padding-block: .2rem 1.1rem; padding-inline: 1.1rem 0; }
-  .about-fold[open] .about-sum { margin-inline-start: -1.1rem; }
-  .about-x { top: 0; inset-inline-end: 0; background: transparent; border-color: transparent; }
+  .about-fold { padding-inline: 1.1rem 0; }
+  .about-sum { padding-inline: 1rem .4rem; margin-inline-start: -1.1rem; }
+  .about-fold[open] { padding-block-end: 1.1rem; }
+  /* The row has no room for a word beside its own, so a phone draws a glyph
+     alone at the row's end, the label still its accessible name. An eye shut,
+     not a cross: the note is hidden, not closed for this visit. */
+  .about-x {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+  }
+  .about-x::before { content: none; }
+  .about-x svg { display: block; }
+  .about-x:hover { color: var(--fg); }
+  .about-x span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toc { margin-block-start: 1rem; }
   /* 2rem above a heading, with a scroll margin under it: at 1.6rem a heading
      reached from the trail landed with 6.5px of the previous card still in
@@ -2074,7 +2248,7 @@ footer { margin-top: 1rem; }
   /* the note prints whole, so it takes back the padding a phone gave its row,
      and an opened fold drops the padding it took to sit beside that row */
   .about { padding-block: 1.3rem; padding-inline: 1.5rem; }
-  .about-fold[open] { padding: 0; }
+  .about-fold, .about-fold[open] { padding: 0; }
   .cards { grid-template-columns: 1fr; }
   .card { break-inside: avoid; }
   .card-name { text-decoration: none; }
