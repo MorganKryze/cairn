@@ -1362,7 +1362,7 @@ a.status-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offs
   font-weight: 500;
   color: var(--muted);
   text-decoration: none;
-  transition: color .16s, border-color .16s, background .16s;
+  transition: color .16s, border-color .16s, background .16s, transform .12s var(--ease-out);
 }
 .back-glyph { width: .85rem; height: .85rem; flex: none; }
 /* The fill moves, like every other outlined control here. Tinting the text and
@@ -1585,6 +1585,11 @@ a.status-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offs
 
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 .btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* Pressed, the control gives a little under the pointer, so the tap is
+   answered before the page or the dialog moves. The lift goes too: a
+   button held down is not raised. */
+.btn:active { transform: scale(.97); box-shadow: var(--shadow); }
+.back:active, .leave-copy:active, .leave-stay:active { transform: scale(.97); }
 
 /* ---- leaving the site ----
    A native <dialog>, so ::backdrop, the focus trap and Escape are the browser's
@@ -1664,6 +1669,7 @@ html:has(dialog[open]) {
   background: transparent;
   color: var(--fg);
   cursor: pointer;
+  transition: transform .12s var(--ease-out);
 }
 .leave-copy:hover, .leave-stay:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--card); }
 .leave-copy:focus-visible, .leave-stay:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
