@@ -513,6 +513,28 @@ header { padding-block: 1.4rem; }
   color: inherit;
 }
 .search-box input:focus { outline: none; }
+/* The engine's own clear cross came in its own blue in light and a heavy white
+   in dark, the one ink on the bar the palette did not choose. Drawn as a mask
+   it takes --muted and the glyph stroke the search icon has. The box is the
+   target, not the glyph: 28px to a pointer, 44px to a thumb, which the input's
+   44px content box holds without growing. */
+.search-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin: 0;
+  background-color: var(--muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M17 7 7 17M7 7l10 10'/%3E%3C/svg%3E") center / .95rem no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M17 7 7 17M7 7l10 10'/%3E%3C/svg%3E") center / .95rem no-repeat;
+  cursor: pointer;
+  transition: background-color .16s;
+}
+.search-box input::-webkit-search-cancel-button:hover { background-color: var(--fg); }
+@media (hover: none) {
+  .search-box input::-webkit-search-cancel-button { inline-size: 2.75rem; block-size: 2.75rem; }
+}
 .search-kbd {
   flex: none;
   margin-inline-end: .5rem;
