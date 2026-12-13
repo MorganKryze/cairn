@@ -371,8 +371,26 @@ header { padding-block: 1.4rem; }
 .about-sum::-webkit-details-marker { display: none; }
 .about-sum:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: var(--radius); }
 .about-info { width: 1.05rem; height: 1.05rem; flex: none; color: var(--accent-ink); }
-.about-chev { width: .9rem; height: .9rem; flex: none; color: var(--muted); transition: transform .16s; }
+.about-chev { width: .9rem; height: .9rem; flex: none; color: var(--muted); transition: transform .28s cubic-bezier(.23, 1, .32, 1); }
 .about-fold[open] .about-chev { transform: rotate(180deg); }
+/* Opening the fold pushes the directory down by the whole note. Where a
+   height can travel to auto, the note grows into place and folds back on the
+   same path; any other browser opens it in one frame, as before. Phone screens
+   only, since a wide screen and paper show the note whole. */
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+  @media screen and (max-width: 44rem) and (prefers-reduced-motion: no-preference) {
+    .about-fold {
+      interpolate-size: allow-keywords;
+      transition: padding-block-end .28s cubic-bezier(.23, 1, .32, 1);
+    }
+    .about-fold::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size .28s cubic-bezier(.23, 1, .32, 1), content-visibility .28s allow-discrete;
+    }
+    .about-fold[open]::details-content { block-size: auto; }
+  }
+}
 @supports selector(::details-content) {
   @media (min-width: 44.01rem), print {
     .about-fold::details-content { content-visibility: visible; display: contents; }
@@ -2021,14 +2039,15 @@ footer { margin-top: 1rem; }
 
   /* The welcome note folds to one 44px row with the dismiss cross at its end,
      so the first card shows without scrolling: on the demo at 390 by 844 it
-     sat 800px down with the note open. The open fold gets its padding back
-     and pulls the row out to the box's edge, where it was when closed. */
+     sat 800px down with the note open. The fold keeps its inline padding
+     open or closed, so the text does not reflow while it folds away, and
+     pulls the row out to the box's edge. */
   .tagline { margin-block-start: 1.2rem; font-size: 1.08rem; line-height: 1.45; }
   .tagline + .about { margin-block-start: .8rem; }
   .about { margin-block: .8rem 0; padding-block: 0; padding-inline: 0 2.9rem; }
-  .about-sum { padding-inline: 1rem .4rem; }
-  .about-fold[open] { padding-block: 0 1.1rem; padding-inline: 1.1rem 0; }
-  .about-fold[open] .about-sum { margin-inline-start: -1.1rem; }
+  .about-fold { padding-inline: 1.1rem 0; }
+  .about-sum { padding-inline: 1rem .4rem; margin-inline-start: -1.1rem; }
+  .about-fold[open] { padding-block-end: 1.1rem; }
   /* The row has no room for a word beside its own, so a phone keeps the cross
      alone at the row's end, the label still its accessible name. */
   .about-x {
@@ -2090,7 +2109,7 @@ footer { margin-top: 1rem; }
   /* the note prints whole, so it takes back the padding a phone gave its row,
      and an opened fold drops the padding it took to sit beside that row */
   .about { padding-block: 1.3rem; padding-inline: 1.5rem; }
-  .about-fold[open] { padding: 0; }
+  .about-fold, .about-fold[open] { padding: 0; }
   .cards { grid-template-columns: 1fr; }
   .card { break-inside: avoid; }
   .card-name { text-decoration: none; }
