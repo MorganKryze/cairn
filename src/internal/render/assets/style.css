@@ -419,17 +419,17 @@ header { padding-block: 1.4rem; }
    every side, so the target keeps its height without the note's heaviest
    shape being the way out of it, and the focus ring, pulled in by that inset,
    hugs the pill. Pulled up by the gap between the first line's height and the
-   button's, so the chip sits on that line. */
+   button's, so the chip sits on that line. The word alone: a cross beside it
+   read as closing for now, and the note goes for a year. */
 .about-x {
   position: relative;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: .35rem;
   min-height: 2.75rem;
   margin-block-start: calc((1.7 * 1.0625rem - 2.75rem) / 2);
   margin-inline-start: .7rem;
-  padding: 0 1rem 0 .85rem;
+  padding: 0 1rem;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -451,7 +451,7 @@ header { padding-block: 1.4rem; }
   background: var(--card);
   transition: background-color .16s, border-color .16s, transform .1s ease-out;
 }
-.about-x svg { width: .75rem; height: .75rem; flex: none; }
+.about-x svg { display: none; width: 1.15rem; height: 1.15rem; flex: none; }
 .about-x:hover { color: var(--card); }
 .about-x:hover::before { background: var(--accent-ink); border-color: var(--accent-ink); }
 .about-x:active::before { transform: scale(.97); }
@@ -2183,8 +2183,9 @@ footer { margin-top: 1rem; }
   .about-fold { padding-inline: 1.1rem 0; }
   .about-sum { padding-inline: 1rem .4rem; margin-inline-start: -1.1rem; }
   .about-fold[open] { padding-block-end: 1.1rem; }
-  /* The row has no room for a word beside its own, so a phone keeps the cross
-     alone at the row's end, the label still its accessible name. */
+  /* The row has no room for a word beside its own, so a phone draws a glyph
+     alone at the row's end, the label still its accessible name. An eye shut,
+     not a cross: the note is hidden, not closed for this visit. */
   .about-x {
     position: absolute;
     top: 0;
@@ -2196,6 +2197,7 @@ footer { margin-top: 1rem; }
     padding: 0;
   }
   .about-x::before { content: none; }
+  .about-x svg { display: block; }
   .about-x:hover { color: var(--fg); }
   .about-x span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toc { margin-block-start: 1rem; }
