@@ -949,10 +949,13 @@ for (const width of WIDTHS) {
       // the note fades before it goes, reduced motion included
       await p.waitForFunction(() => document.documentElement.hasAttribute("data-noabout"), null, { timeout: 2000 }).catch(() => {});
       const now = await p.evaluate(fold);
+      // the button left with the note; focus lands on <main>, not the top
+      const focus = await p.evaluate(() => document.activeElement.id || document.activeElement.tagName);
       await p.reload();
       const later = await p.evaluate(fold);
       await ctx.close();
       if (now.section) throw new Error("the note is still on the page");
+      if (focus !== "main") throw new Error(`focus fell to ${focus}, not <main>`);
       if (later.section) throw new Error("the note is back after a reload");
     },
   );
