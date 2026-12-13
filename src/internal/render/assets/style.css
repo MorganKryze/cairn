@@ -1122,6 +1122,10 @@ a.flag::before,
    detail glyph are raised above it and stay independently clickable. */
 .card-name::after { content: ""; position: absolute; inset: 0; z-index: 0; }
 .card:has(.card-name:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* The card's ring is the indicator, so the browser's own on the name went: it
+   drew a second, blue box inside the first. Scoped by the same :has() so an
+   engine without it keeps the browser's ring rather than none. */
+.card:has(.card-name:focus-visible) .card-name:focus-visible { outline: none; }
 .card-desc { color: var(--muted); font-size: .95rem; }
 /* sign_in: a lock after the name, bound to its last word so a wrapped name
    never strands it alone on a line. Raised above the stretched link only so
