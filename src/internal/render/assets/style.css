@@ -777,6 +777,7 @@ header { padding-block: 1.4rem; }
     background: var(--card);
     font-size: .85rem;
     white-space: nowrap;
+    transition: color .16s, background-color .16s, border-color .16s, transform .16s cubic-bezier(.23, 1, .32, 1);
   }
   .toc-mark { display: none; }
   /* No current one. A chip row is a set of buttons that take you somewhere,
@@ -789,6 +790,18 @@ header { padding-block: 1.4rem; }
     font-weight: inherit;
     border-color: var(--border);
     background: var(--card);
+  }
+  /* The hover rule for outlined controls, which the chips were the one
+     exception to: muted text turning --fg was all a pointer got. Pointers only,
+     so no chip stays lit under a thumb, and the current chip fills like any
+     other, so hover never reads as a place. The press is not gated: a thumb has
+     no hover, so it is the only answer a tap gets before the page scrolls. */
+  @media (hover: hover) {
+    .toc a:hover,
+    .toc a[aria-current]:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--card); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .toc a:active { transform: scale(.97); }
   }
 }
 
