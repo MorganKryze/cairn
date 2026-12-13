@@ -330,15 +330,19 @@ header { padding-block: 1.4rem; }
 /* ---- welcome note ---- */
 
 [data-noabout] .about { display: none; }
+/* The dismiss button takes a column of its own, sized to its label, so the
+   text stops short of it in every language: "Masquer" and "Ausblenden" are
+   not the same width, and a fixed end padding sized for one ran the other
+   over the first line. Without JavaScript the button is hidden and the column
+   closes to nothing. */
 .about {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   margin: 2.2rem 0 2.4rem;
-  /* Logical, not physical: the close button sits at inset-inline-end, so under
-     RTL a physical end padding stayed put while the button moved across and
-     landed on the text. The end padding is the button's 2.75rem, its .8rem
-     inset and a gap, so the text never runs under it. */
   padding-block: 1.3rem;
-  padding-inline: 1.5rem 4.2rem;
+  padding-inline: 1.5rem .8rem;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -376,53 +380,53 @@ header { padding-block: 1.4rem; }
   }
 }
 
-/* A glyph at rest, the word unfurled beside it on hover or focus. Swapping
-   display between the two cannot be animated, since display does not
-   interpolate, and it took the cross away at the instant the pointer landed on
-   it. Clipping a nowrap row keeps both parts on screen and gives the width
-   something to travel. */
+/* Said in words, not a bare cross: the note goes away for a year, and a
+   label that only appeared under the pointer told nobody that before they
+   aimed at it. Drawn as the back chip is drawn, outlined and filled on hover,
+   33px of ink on a 44px button: the pill is the ::before, inset the same on
+   every side, so the target keeps its height without the note's heaviest
+   shape being the way out of it, and the focus ring, pulled in by that inset,
+   hugs the pill. Pulled up by the gap between the first line's height and the
+   button's, so the chip sits on that line. */
 .about-x {
-  position: absolute;
-  top: .8rem;
-  inset-inline-end: .8rem;
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: .32rem;
-  /* Folded it is a disc, not a pill: as wide as it is tall. The border, the
-     glyph and the two paddings have to add up to exactly that, border pixel
-     included, or the box goes oval and the cross sits off centre. 2.75rem at
-     every width, since a pointer is a thumb on a touch laptop too. */
-  --x-disc: 2.75rem;
-  --x-glyph: .8rem;
-  height: var(--x-disc);
-  max-width: var(--x-disc);
-  overflow: hidden;
-  padding: 0 calc((var(--x-disc) - var(--x-glyph)) / 2 - 1px);
-  border: 1px solid var(--border);
+  gap: .35rem;
+  min-height: 2.75rem;
+  margin-block-start: calc((1.7 * 1.0625rem - 2.75rem) / 2);
+  margin-inline-start: .7rem;
+  padding: 0 1rem 0 .85rem;
+  border: 0;
   border-radius: 999px;
-  background: var(--faint);
+  background: none;
   color: var(--muted);
   font: inherit;
-  font-size: .78rem;
+  font-size: .82rem;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: max-width .3s cubic-bezier(.2, .7, .3, 1), color .16s, border-color .16s;
+  transition: color .16s;
 }
-/* flex: none, or the glyph is what gives way when the box is clipped */
-.about-x svg { width: var(--x-glyph); height: var(--x-glyph); flex: none; }
-.about-x span { opacity: 0; transition: opacity .18s; }
-/* Wide only. This button is absolute at the end of the folded row on a phone,
-   and unfurled there it would lay its label across the row's own words. */
-@media (min-width: 44.01rem) {
-  .about-x:hover, .about-x:focus-visible {
-    max-width: 14rem;
-    color: var(--fg);
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-  }
-  .about-x:hover span, .about-x:focus-visible span { opacity: 1; }
+.about-x::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: .3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  transition: background-color .16s, border-color .16s, transform .1s ease-out;
 }
+.about-x svg { width: .75rem; height: .75rem; flex: none; }
+.about-x:hover { color: var(--card); }
+.about-x:hover::before { background: var(--accent-ink); border-color: var(--accent-ink); }
+.about-x:active::before { transform: scale(.97); }
 .about-x:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+@media (min-width: 44.01rem) {
+  .about-x:focus-visible { outline-offset: calc(2px - .3rem); }
+}
 
 /* Width on the wrapper: as a flex item the box would otherwise size to its own
    max-content and stop short of the inline end. A search field keeps room for
@@ -932,9 +936,7 @@ a.flag::before,
   .card:not(:hover, :focus-within) a.flag::before { inset-inline: calc(-.5rem - 1px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* the dismiss button keeps the fold and loses only the travel: it is
-     absolute over the note and has no room to unfurl */
-  .about-x, .about-x span { transition: none; }
+  .about-x:active::before { transform: none; }
   header, .nav-links, .card-badge { transition: none; }
 }
 /* Where a service stands, declared and not measured, so it carries no dot: the
@@ -2027,7 +2029,21 @@ footer { margin-top: 1rem; }
   .about-sum { padding-inline: 1rem .4rem; }
   .about-fold[open] { padding-block: .2rem 1.1rem; padding-inline: 1.1rem 0; }
   .about-fold[open] .about-sum { margin-inline-start: -1.1rem; }
-  .about-x { top: 0; inset-inline-end: 0; background: transparent; border-color: transparent; }
+  /* The row has no room for a word beside its own, so a phone keeps the cross
+     alone at the row's end, the label still its accessible name. */
+  .about-x {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+  }
+  .about-x::before { content: none; }
+  .about-x:hover { color: var(--fg); }
+  .about-x span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toc { margin-block-start: 1rem; }
   /* 2rem above a heading, with a scroll margin under it: at 1.6rem a heading
      reached from the trail landed with 6.5px of the previous card still in

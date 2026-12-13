@@ -106,77 +106,31 @@ await check("and it flips with the theme, in both directions", async () => {
     );
 });
 
-// ---- A2: the welcome note's dismiss button folds to a glyph ----
+// ---- A2: the welcome note's dismiss button says what it does ----
 
-// The fold: a glyph at rest, the word unfurled beside it on hover. It runs on
-// `page` rather than on `home` below, which asks for reduced motion and so
-// measures every transition already finished.
-//
-// A display swap satisfies neither half: display does not interpolate, and it
-// takes the glyph away at the instant the pointer lands on it. Both states are
-// held instead, faded and clipped at rest, both parts painted once open.
-await check("the welcome note's dismiss button unfurls its label", async () => {
+// The note goes away for a year, so a wide screen names the button at rest
+// rather than only under the pointer, and the label has a column of its own:
+// an unfurling label grew over the first line of text, "Masquer" across
+// "pour les".
+await check("the welcome note's dismiss button is labelled and clear of the text", async () => {
   const x = page.locator("#about-x");
   await x.waitFor({ state: "visible" });
-  const read = () =>
-    x.evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      const g = el.querySelector("svg").getBoundingClientRect();
-      return {
-        w: box.width,
-        h: box.height,
-        // the glyph's own rect ignores the clip, so a negative side is a leg
-        // cut off rather than a cross merely sitting off centre
-        sides: [g.left - box.left, box.right - g.right],
-        glyphPainted: el.querySelector("svg").getClientRects().length > 0,
-        // a display:none span still reports opacity 1
-        labelOpacity: parseFloat(
-          getComputedStyle(el.querySelector("span")).opacity,
-        ),
-      };
-    });
-
-  const rest = await read();
-  if (rest.labelOpacity !== 0)
-    throw new Error(
-      `the label sits at opacity ${rest.labelOpacity} before anyone hovers, so there is nothing to fade in`,
-    );
-  if (!rest.glyphPainted)
-    throw new Error("no glyph at rest: the button reads as empty");
-  // Folded it is a disc, not a pill: the radius is already past half of either
-  // side, so any difference between width and height reads as a circle
-  // squashed flat top and bottom.
-  if (Math.abs(rest.w - rest.h) > 1)
-    throw new Error(
-      `${Math.round(rest.w)} by ${Math.round(rest.h)} folded, so the pill is not round`,
-    );
-  // a clip tight enough to square the box must not take a leg off the cross
-  const [near, far] = rest.sides;
-  if (Math.min(near, far) < 0 || Math.abs(near - far) > 1)
-    throw new Error(
-      `the glyph leaves ${near.toFixed(1)}px on one side and ${far.toFixed(1)}px on the other`,
-    );
-  if (rest.w < 24)
-    throw new Error(
-      `${Math.round(rest.w)}px wide folded, and WCAG 2.2 asks 24 by 24 of a target`,
-    );
-
-  await x.hover();
-  await page.waitForTimeout(450);
-  const open = await read();
-  if (open.labelOpacity !== 1)
-    throw new Error(
-      `hovered, the label is still at opacity ${open.labelOpacity}`,
-    );
-  if (!open.glyphPainted)
-    throw new Error(
-      "the glyph left as the pointer arrived: the button empties itself to show the word",
-    );
-  if (open.w <= rest.w + 8)
-    throw new Error(
-      `${Math.round(rest.w)}px folded and ${Math.round(open.w)}px hovered: the label is not unfurling`,
-    );
-  await page.mouse.move(2, 2);
+  const m = await x.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const fold = el.parentElement
+      .querySelector(".about-fold")
+      .getBoundingClientRect();
+    const span = el.querySelector("span");
+    return {
+      label: span.getClientRects().length > 0 && span.getBoundingClientRect().width > 1,
+      opacity: parseFloat(getComputedStyle(span).opacity),
+      overlap: Math.min(box.right, fold.right) - Math.max(box.left, fold.left),
+    };
+  });
+  if (!m.label || m.opacity !== 1)
+    throw new Error("the label is not painted at rest");
+  if (m.overlap > 0)
+    throw new Error(`the button overlaps the note's text by ${m.overlap.toFixed(1)}px`);
 });
 
 // ---- A3: 3:1 for the boundary of a control someone can operate (1.4.11) ----
@@ -1120,11 +1074,10 @@ const phone = await browser.newContext({ viewport: PHONE });
 const m = await phone.newPage();
 await m.goto(MANY);
 
-// The dismiss button is 44px for the thumb, and that size is older than the
-// fold. The fold caps the width, so raising only the height leaves an oval
-// with the cross pressed against the clip: 30 by 44 with 3px of air on one
-// side, on a shipped release. Held at 320 as well, where a rem is no smaller
-// but the note is tightest.
+// A phone draws the dismiss button as the cross alone, 44px for the thumb.
+// Raising only its height once left an oval with the cross pressed against
+// one side: 30 by 44 with 3px of air, on a shipped release. Held at 320 as
+// well, where a rem is no smaller but the note is tightest.
 for (const width of [390, 320]) {
   await check(`the dismiss button is a disc at ${width}px`, async () => {
     const p = await browser.newPage({ viewport: { width, height: 780 } });
