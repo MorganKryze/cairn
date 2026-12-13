@@ -841,14 +841,28 @@ html { scrollbar-gutter: stable; }
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  transition: border-color .16s, transform .16s, box-shadow .16s;
+  transition: border-color .16s, transform .2s cubic-bezier(.23, 1, .32, 1), box-shadow .2s cubic-bezier(.23, 1, .32, 1);
   /* every card names its badge --state, and each note finds its own */
   anchor-scope: --state;
 }
-.card:hover {
-  border-color: color-mix(in oklab, var(--accent) 55%, var(--border));
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lift);
+/* Only where a pointer hovers: a tap left the card lifted after the visitor
+   came back to the page, a hover that no pointer was making. */
+@media (hover: hover) {
+  .card:hover {
+    border-color: color-mix(in oklab, var(--accent) 55%, var(--border));
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+/* The press: the card settles back toward the page while the service link is
+   held, on touch as with a mouse, so the click is felt before the page leaves.
+   Keyed to the name link, which the stretched overlay makes the whole card, so
+   a press on the pill, the detail glyph or the badge does not move the card. */
+@media (prefers-reduced-motion: no-preference) {
+  .card:not(.card-off):has(.card-name:active) {
+    transform: translateY(-1px) scale(.985);
+    transition-duration: .16s, .08s, .08s;
+  }
 }
 /* The keyboard-selected match, the card Enter opens. The focus stays in the
    search field, so this border is the only sign of where the keyboard is: a
@@ -1097,7 +1111,7 @@ a.flag::before,
   /* not a link any more, so not a pointer and nothing to lift */
   cursor: default;
 }
-.card-off:hover { transform: none; border-color: var(--border); }
+.card-off:hover { transform: none; border-color: var(--border); box-shadow: none; }
 .card-off .card-name,
 .card-off .card-desc { color: var(--muted); }
 .card-off .tile { filter: grayscale(1); }
