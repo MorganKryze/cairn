@@ -1458,6 +1458,11 @@ a.status-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offs
   font-weight: 470;
   font-size: clamp(1.9rem, 4.5vw, 2.7rem);
   letter-spacing: -.015em;
+  /* The body's 1.6 left 18px of leading between a wrapped name's lines at 390:
+     three lines that read as three headings. Display leading, and lines of even
+     length rather than one word left alone on the last. */
+  line-height: 1.12;
+  text-wrap: balance;
 }
 .detail .lead { font-size: 1.2rem; margin-top: 1.4rem; }
 /* The sign_in note. A tinted block and no colour of its own: it is
