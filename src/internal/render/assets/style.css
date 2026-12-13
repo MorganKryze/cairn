@@ -530,13 +530,15 @@ header { padding-block: 1.4rem; }
 /* The engine's own clear cross came in its own blue in light and a heavy white
    in dark, the one ink on the bar the palette did not choose. Drawn as a mask
    it takes --muted and the glyph stroke the search icon has. The box is the
-   target, not the glyph: 28px to a pointer, 44px to a thumb, which the input's
-   44px content box holds without growing. */
+   target, not the glyph: 28px tall to a pointer, 44px to a thumb, which the
+   input's 44px content box holds without growing. Narrow to a pointer: the
+   field keeps the box's width even while it is hidden, and at 28px wide the
+   French placeholder lost its last 3px under Linux fonts. */
 .search-box input::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
   flex: none;
-  inline-size: 1.75rem;
+  inline-size: 1.1rem;
   block-size: 1.75rem;
   margin: 0;
   background-color: var(--muted);
