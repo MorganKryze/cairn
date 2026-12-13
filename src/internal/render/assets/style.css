@@ -2135,11 +2135,23 @@ footer { margin-top: 1rem; }
     box-shadow: var(--shadow-lift);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-.4rem);
+    /* Grown from the burger's corner like the language menu, on the same
+       curve, and gone quicker than it came; it used to drift down 6.4px from
+       its centre on a plain ease, the one surface with its own motion. */
+    transform: scale(.96);
+    transform-origin: left top;
     pointer-events: none;
-    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+    transition: opacity .12s, transform .12s, visibility .12s;
   }
-  .nav[open] .nav-links { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  [dir="rtl"] .nav-links { transform-origin: right top; }
+  .nav[open] .nav-links {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition-duration: .16s;
+    transition-timing-function: var(--ease-out);
+  }
   .nav-links .menu-link { display: flex; justify-content: flex-start; padding: 0 .6rem; border-radius: .5rem; }
   .nav-links .menu-link:hover { background: var(--faint); }
   .search { flex: 1; min-width: 0; margin-inline-start: 0; width: auto; }
