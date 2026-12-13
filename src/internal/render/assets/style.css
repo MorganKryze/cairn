@@ -2027,7 +2027,7 @@ footer { margin-top: 1rem; }
   .tagline + .about { margin-block-start: .8rem; }
   .about { margin-block: .8rem 0; padding-block: 0; padding-inline: 0 2.9rem; }
   .about-sum { padding-inline: 1rem .4rem; }
-  .about-fold[open] { padding-block: .2rem 1.1rem; padding-inline: 1.1rem 0; }
+  .about-fold[open] { padding-block: 0 1.1rem; padding-inline: 1.1rem 0; }
   .about-fold[open] .about-sum { margin-inline-start: -1.1rem; }
   /* The row has no room for a word beside its own, so a phone keeps the cross
      alone at the row's end, the label still its accessible name. */
