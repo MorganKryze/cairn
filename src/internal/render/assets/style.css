@@ -96,6 +96,9 @@
   /* The rail's diamond, named because the spine has to be centred on it and a
      second literal would drift from the first. */
   --toc-mark: .42rem;
+  /* Every floating surface opens on this curve: fast off the mark, so the
+     surface answers the click before it settles. */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -296,7 +299,7 @@ header { padding-block: 1.4rem; }
   color: var(--fg);
 }
 .langs-menu summary::-webkit-details-marker { display: none; }
-.langs-menu summary svg { width: .85rem; height: .85rem; color: var(--muted); }
+.langs-menu summary svg { width: .85rem; height: .85rem; color: var(--muted); transition: transform .2s var(--ease-out); }
 .langs-menu[open] summary svg { transform: rotate(180deg); }
 .langs-menu summary:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .langs-menu nav {
@@ -312,6 +315,17 @@ header { padding-block: 1.4rem; }
   border-radius: .7rem;
   box-shadow: var(--shadow-lift);
   z-index: 10;
+  transform-origin: right top;
+}
+/* Grown out of the button, from its corner, so the menu reads as the button's
+   own. Opening only: a pick leaves the page, and a second click or Escape
+   wants it gone at once. A keyframe and not @starting-style, which never
+   fires here: a closed <details> keeps its content styled under
+   content-visibility, so opening is no first style to start from. */
+[dir="rtl"] .langs-menu nav { transform-origin: left top; }
+.langs-menu[open] nav { animation: surface-in .16s var(--ease-out); }
+@keyframes surface-in {
+  from { opacity: 0; transform: scale(.96); }
 }
 .langs-menu nav a,
 .langs-menu nav [aria-current] {
@@ -1096,6 +1110,22 @@ a.flag::before,
   line-height: 1.5;
   text-wrap: pretty;
   overflow-wrap: break-word;
+  /* It grows out of its badge rather than appearing whole over the card, and
+     goes quicker than it came: by then it has been read. display and overlay
+     ride along so the closing frames still paint before the top layer lets
+     it go. */
+  opacity: 0;
+  transform: scale(.96);
+  transition: opacity .12s, transform .12s, display .12s allow-discrete, overlay .12s allow-discrete;
+}
+.state-note:popover-open {
+  opacity: 1;
+  transform: none;
+  transition-duration: .18s;
+  transition-timing-function: var(--ease-out);
+}
+@starting-style {
+  .state-note:popover-open { opacity: 0; transform: scale(.96); }
 }
 /* Above its badge and from the badge's start edge, so the card it explains
    stays readable. A badge near the top of the screen has no room above, and
@@ -1110,7 +1140,11 @@ a.flag::before,
     inset: auto;
     margin-block: .45rem;
     margin-inline: 0 .75rem;
+    /* the badge's corner in the usual case, above it; a flipped note still
+       grows from that edge, four percent off, which reads as the same move */
+    transform-origin: left bottom;
   }
+  [dir="rtl"] .state-note { transform-origin: right bottom; }
 }
 
 /* The two disabling states. A film over the card rather than lighter text: the
