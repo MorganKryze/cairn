@@ -248,6 +248,7 @@ func TestAnExportWithAServerOnlySourceShipsNoPills(t *testing.T) {
 	for _, status := range []string{
 		"status: {gatus: https://status.example.org, token_file: /run/secrets/t}",
 		"status: {gatus: https://status.example.org, insecure: true}",
+		"status: {gatus: \"https://ops:hunter2@status.example.org\"}",
 		"status: {provider: json, url: https://status.example.org/api, map: {list: items, key: id, state: state, up: [ok]}}",
 	} {
 		t.Run(status, func(t *testing.T) {
@@ -262,6 +263,11 @@ func TestAnExportWithAServerOnlySourceShipsNoPills(t *testing.T) {
 			for name, b := range files {
 				if strings.HasSuffix(name, ".html") && (bytes.Contains(b, []byte("status-slot")) || bytes.Contains(b, []byte("/static/status"))) {
 					t.Errorf("%s still carries a pill or a status script", name)
+				}
+			}
+			for name, b := range files {
+				if bytes.Contains(b, []byte("hunter2")) {
+					t.Errorf("%s publishes the status password", name)
 				}
 			}
 			if bytes.Contains(files["_headers"], []byte("connect-src")) {

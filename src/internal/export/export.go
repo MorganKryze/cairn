@@ -67,6 +67,9 @@ func Run(cfgDir, assetsDir, out string) (int, error) {
 		return 0, fmt.Errorf("export: site.url: %w", err)
 	}
 	if addr := cfg.Site.StatusAddress(); addr != "" {
+		if u, err := url.Parse(addr); err == nil {
+			addr = u.Redacted()
+		}
 		if why := notLive(cfg); why != "" {
 			log.Printf("export: the pages carry no status pills: %s", why)
 			var none config.Site
@@ -280,7 +283,12 @@ func notLive(cfg *config.Config) string {
 	}
 	u, err := url.Parse(cfg.Site.StatusAddress())
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return fmt.Sprintf("%s is not an address a browser can fetch", cfg.Site.StatusAddress())
+		return "the status address is not one a browser can fetch"
+	}
+	// The address lands in every page and in the CSP, so a user and password
+	// written into it would be published with them.
+	if u.User != nil {
+		return "the status address carries credentials, and the pages would publish them"
 	}
 	return ""
 }
