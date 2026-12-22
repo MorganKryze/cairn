@@ -215,17 +215,59 @@ func TestNoDotfileLeavesTheAssetsTree(t *testing.T) {
 	}
 }
 
-// Nothing polls on a static host. A pill would show whatever the monitor said
-// the minute the export ran, for as long as the files stay up.
-func TestTheExportShipsNoStatusPills(t *testing.T) {
+// Nothing polls on a static host, so the visitor's browser reads the monitor:
+// the pages carry empty slots, one pill per level to clone, status-live.js,
+// and a CSP that lets them reach that origin and no other.
+func TestAGatusExportReadsItsPillsLive(t *testing.T) {
 	files := exportSite(t)
-	for name, b := range files {
-		if strings.HasSuffix(name, ".html") && (bytes.Contains(b, []byte("status-slot")) || bytes.Contains(b, []byte("/static/status."))) {
-			t.Errorf("%s still carries a pill or status.js", name)
+	home := string(files["en/index.html"])
+	for _, want := range []string{
+		`<span class="status-slot" data-status="pad" data-key="_pad" data-name="Pad"></span>`,
+		`<template id="status-pills">`,
+		`data-level="up"`, `data-level="unknown"`,
+		`data-provider="gatus" data-url="https://status.example.org"`,
+		"/static/status-live.",
+	} {
+		if !strings.Contains(home, want) {
+			t.Errorf("en/index.html lacks %s\n%s", want, regexp.MustCompile(`<span class="status-slot"[^>]*>`).FindString(home))
 		}
 	}
-	if bytes.Contains(files["_headers"], []byte("connect-src")) || bytes.Contains(files[".htaccess"], []byte("connect-src")) {
-		t.Error("the CSP still allows the fetch status.js makes")
+	if strings.Contains(home, "/static/status.") {
+		t.Error("the export ships status.js, which refetches a page that cannot change")
+	}
+	for _, name := range []string{"_headers", ".htaccess"} {
+		if !bytes.Contains(files[name], []byte("connect-src https://status.example.org")) {
+			t.Errorf("%s does not let the page reach the monitor", name)
+		}
+	}
+}
+
+// A browser holds no secret, trusts no private CA and verifies what it is
+// told to: those sources export the way every source did before, no pill.
+func TestAnExportWithAServerOnlySourceShipsNoPills(t *testing.T) {
+	for _, status := range []string{
+		"status: {gatus: https://status.example.org, token_file: /run/secrets/t}",
+		"status: {gatus: https://status.example.org, insecure: true}",
+		"status: {provider: json, url: https://status.example.org/api, map: {list: items, key: id, state: state, up: [ok]}}",
+	} {
+		t.Run(status, func(t *testing.T) {
+			cfgDir, assetsDir := site(t)
+			p := filepath.Join(cfgDir, "site.yaml")
+			b, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			write(t, cfgDir, "site.yaml", strings.Replace(string(b), "status: {gatus: https://status.example.org}", status, 1))
+			files := export(t, cfgDir, assetsDir)
+			for name, b := range files {
+				if strings.HasSuffix(name, ".html") && (bytes.Contains(b, []byte("status-slot")) || bytes.Contains(b, []byte("/static/status"))) {
+					t.Errorf("%s still carries a pill or a status script", name)
+				}
+			}
+			if bytes.Contains(files["_headers"], []byte("connect-src")) {
+				t.Error("the CSP still allows a fetch nothing makes")
+			}
+		})
 	}
 }
 

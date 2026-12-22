@@ -27,7 +27,7 @@ func TestThePageShipsNoNewScriptFontOrImage(t *testing.T) {
 		"assets/about.js", "assets/favicon.ico", "assets/favicon.svg",
 		"assets/fonts/fraunces.woff2", "assets/icon-192.png", "assets/icon-512.png",
 		"assets/lang.js", "assets/leave.js", "assets/nav.js", "assets/search.js",
-		"assets/status.js", "assets/style.css", "assets/theme.js", "assets/toc.js",
+		"assets/status-live.js", "assets/status.js", "assets/style.css", "assets/theme.js", "assets/toc.js",
 		"assets/touch-icon.png",
 	}
 	if !reflect.DeepEqual(got, want) {

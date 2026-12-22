@@ -2,7 +2,9 @@
 
 cairn tells visitors what exists; a monitor tells them what is up. cairn reads
 the monitor you already run, server-side. It never probes your services itself,
-and never asks a visitor's browser to.
+and never asks a visitor's browser to. The one exception is a
+[static export](../deployment/static.md), which has no server: there the
+browser reads a public Gatus or Kuma status page, never your services.
 
 ## Pick your monitor
 

@@ -9,7 +9,9 @@ sets at most two first-party cookies, both functional: the language choice
 if you configure `about`). Strictly functional cookies like these are what
 the ePrivacy consent exemption covers: no banner needed, and the demo's
 privacy page shows how to say so. The only third-party requests are icon
-slugs, which load from jsdelivr in the visitor's browser.
+slugs, which load from jsdelivr in the visitor's browser, and on a
+[static export](deployment/static.md) with status pills, your own status
+page, which the browser reads in place of the server.
 [Two commands remove even that](recipes/icons.md#going-fully-self-hosted).
 
 **Can I see how many people visit?**

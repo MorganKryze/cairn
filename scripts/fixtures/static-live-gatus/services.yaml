@@ -1,0 +1,6 @@
+# The ids testdata/live names, plus mail, which neither answer mentions.
+- {id: pad, url: https://pad.example.org, name: Pad}
+- {id: wiki, url: https://wiki.example.org, name: Wiki}
+- {id: notes, url: https://notes.example.org, name: Notes}
+- {id: chat, url: https://chat.example.org, name: Chat}
+- {id: mail, url: https://mail.example.org, name: Mail}

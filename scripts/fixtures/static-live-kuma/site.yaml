@@ -1,0 +1,5 @@
+# The same, read from a Kuma status page published under the slug "live".
+title: Live
+url: http://static.example.org
+locales: [en]
+status: {provider: kuma, url: "http://127.0.0.1:8199", slug: live}

@@ -1,0 +1,6 @@
+[
+  {"name": "Pad", "key": "tools_pad", "results": [{"success": false}, {"success": true}]},
+  {"name": "wiki", "key": "tools_wiki", "results": [{"success": true}, {"success": false}]},
+  {"name": "notes", "key": "tools_notes", "results": []},
+  {"name": "elsewhere", "key": "x_elsewhere", "results": [{"success": true}]}
+]

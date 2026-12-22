@@ -341,9 +341,15 @@ test-browser:
     # port the system picks, so there is no leftover for the check above to
     # find. mktemp gives the empty directory -export insists on.
     static=$(mktemp -d)
-    trap 'kill $pids 2>/dev/null || true; rm -rf "$static"' EXIT INT TERM
+    live=$(mktemp -d)
+    trap 'kill $pids 2>/dev/null || true; rm -rf "$static" "$live"' EXIT INT TERM
     /tmp/cairn-browser -config scripts/fixtures/static -base-path /tools -export "$static"
     node scripts/export.mjs "$static"
+    # Pills read live by the browser, from a fake Gatus and Kuma on 8199 that
+    # export-live.mjs starts itself and the two fixtures name.
+    /tmp/cairn-browser -config scripts/fixtures/static-live-gatus -export "$live/gatus"
+    /tmp/cairn-browser -config scripts/fixtures/static-live-kuma -export "$live/kuma"
+    node scripts/export-live.mjs "$live/gatus" "$live/kuma"
 
 # regenerate every icon from the one drawing in the script; checks the
 # maskable safe zone the manifest promises Android
