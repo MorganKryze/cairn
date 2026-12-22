@@ -11,13 +11,33 @@ process runs anywhere.
 A static host answers with files and runs nothing of cairn's, so three things
 behave differently.
 
-- **No status pills.** cairn polls your monitor from the server, and a file
-  cannot. The export drops the pills, their script and the `connect-src` they
-  needed, and says so:
+- **The visitor's browser reads your monitor.** The server polls it; a file
+  cannot, so an exported page asks the monitor itself, every
+  `status.interval`. This works with a Gatus or a Kuma status page the
+  visitor can reach, and it needs one thing from you: the monitor has to
+  answer your site's origin. Either serve it under the same domain, or add a
+  CORS header on its reverse proxy, for example with Caddy:
+
+  ```caddy
+  status.example.org {
+      header Access-Control-Allow-Origin https://example.org
+      reverse_proxy gatus:8080
+  }
+  ```
+
+  The export reads the address you wrote in `status.gatus` or `status.url`,
+  so it has to be the public one, over https when the site is. It says what
+  it did:
 
   ```console
-  export: status pills need a server to poll https://status.example.org; the exported pages carry none
+  export: status pills are read live from https://status.example.org by the visitor's browser; it has to answer this site with CORS or be served under its domain
   ```
+
+  The pills are cairn's own, in the page's language. When the monitor does
+  not answer, they read "Unknown"; with JavaScript off, there is no pill.
+  A browser holds no secret and trusts no private authority, so a source with
+  `status.token_file`, `status.insecure` or `status.ca`, and the `json`
+  provider, export without pills, and the export says why.
 
 - **The browser picks the language.** The server answers `/` with a redirect
   to the visitor's language. The export writes a root page that makes the same

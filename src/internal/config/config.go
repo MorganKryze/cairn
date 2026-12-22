@@ -309,6 +309,10 @@ type Config struct {
 	Site       Site
 	Categories []Category
 	CustomCSS  bool
+	// LiveStatus is set by the export alone, never by a config file: the pages
+	// carry empty slots and status-live.js reads the monitor from the visitor's
+	// browser, there being no server behind a static host to poll it.
+	LiveStatus bool
 	MediaDims  map[string][2]int // media/ file -> intrinsic width, height
 	LocalIcons map[string]string // slug -> /assets/icons/… when self-hosted
 	// FaviconDims is the operator favicon's real size, when it is a raster

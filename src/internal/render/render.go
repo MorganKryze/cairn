@@ -135,7 +135,13 @@ func BuildCSP(cfg *config.Config) string {
 		"font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	// The one request a cairn page ever makes from the browser: status.js
 	// refetching the page it is on.
-	if hasMonitor(cfg) {
+	// An export has no page to refetch: status-live.js asks the monitor itself,
+	// so the one origin allowed is the monitor's.
+	if cfg.LiveStatus {
+		if u, err := url.Parse(cfg.Site.StatusAddress()); err == nil && u.Host != "" {
+			csp += "; connect-src " + u.Scheme + "://" + u.Host
+		}
+	} else if hasMonitor(cfg) {
 		csp += "; connect-src 'self'"
 	}
 	return csp
@@ -298,7 +304,10 @@ type pageView struct {
 	CustomCSS, Search, SearchLive, Credit, Noindex, ShowVer bool
 	// StatusPoll is how often, in seconds, status.js refetches the page to swap
 	// the pills. Zero on a site with no monitor, where the script never ships.
-	StatusPoll        int
+	StatusPoll int
+	// Live is set on an exported page whose pills status-live.js fills: the
+	// script reads Provider at URL (and Slug, for Kuma) and clones one of Pills.
+	Live              *livePills
 	VerLabel, VerHref string
 	Locales           []string
 	Links             []linkView
@@ -322,10 +331,13 @@ type cardView struct {
 	// is a link list nobody can navigate: it names the service too.
 	MoreA11y   string
 	Name, Desc locText
-	StatusA11y string  // set only when the pill is a link
-	StatusID   string  // names the pill's slot, empty without a monitor
-	HostKind   string  // "self"/"external"/""
-	HostLabel  locText // its localized label
+	StatusA11y string // set only when the pill is a link
+	// LiveKey and LiveName go on an exported slot: the Gatus page key to fall
+	// back on, and the name the pill's screen-reader label starts with.
+	LiveKey, LiveName string
+	StatusID          string  // names the pill's slot, empty without a monitor
+	HostKind          string  // "self"/"external"/""
+	HostLabel         locText // its localized label
 	// State is the declared word, `soon` and friends, used as a class, and
 	// StateLabel is that word in the page's language. Neither has anything to do
 	// with a status level.
@@ -424,6 +436,7 @@ type detailView struct {
 	IconClass                     string // see cardView.IconClass
 	Name, Desc, StateNote         locText
 	StatusA11y                    string
+	LiveKey, LiveName             string
 	Body                          prose
 	Images                        []imageView
 	Blank, Leave                  bool    // see cardView
@@ -531,7 +544,9 @@ func statusMeta(cfg *config.Config, loc, level string, s config.Service, key str
 // once it has, services it does not monitor show no pill at all. Gatus reaches
 // only up and down, its results carrying a success bool and nothing else.
 func statusOf(cfg *config.Config, statuses map[string]status.State, id string) string {
-	if !hasMonitor(cfg) {
+	// An exported slot starts empty: without the script nothing will ever fill
+	// it, and an unknown pill that never resolves would be a claim.
+	if !hasMonitor(cfg) || cfg.LiveStatus {
 		return ""
 	}
 	if len(statuses) == 0 {
@@ -575,6 +590,46 @@ func statusPoll(cfg *config.Config) int {
 	return int(cfg.StatusInterval().Seconds())
 }
 
+// livePills is what status-live.js needs on an exported page: where to read
+// the monitor, how often, and one pill per level rendered here, in the page's
+// language, so the script copies markup cairn made rather than building any.
+type livePills struct {
+	Provider, URL, Slug, Base string
+	Linked                    bool
+	Pills                     []livePill
+}
+
+type livePill struct {
+	Level  string
+	Label  locText
+	Suffix string // what follows the service name in a linked pill's aria-label
+}
+
+func liveFor(cfg *config.Config, loc string) *livePills {
+	if !cfg.LiveStatus {
+		return nil
+	}
+	l := &livePills{
+		Provider: cfg.Site.StatusProvider(),
+		URL:      strings.TrimSuffix(cfg.Site.StatusAddress(), "/"),
+		Slug:     cfg.Site.Status.Slug,
+		Base:     statusBase(cfg),
+		Linked:   cfg.StatusLinked(),
+	}
+	for _, level := range []string{"unknown", "up", "degraded", "maintenance", "down"} {
+		label := ui(cfg, loc, "status."+level)
+		l.Pills = append(l.Pills, livePill{Level: level, Label: label, Suffix: ", " + label.Text + ", " + cfg.Str(loc, "status.link")})
+	}
+	return l
+}
+
+func liveSlot(cfg *config.Config, s config.Service, loc, def string) (key, name string) {
+	if !cfg.LiveStatus {
+		return "", ""
+	}
+	return status.Key(s.Category, s.ID), s.Name.Get(loc, def)
+}
+
 func BuildModel(cfg *config.Config, statuses map[string]status.State) (*Model, error) {
 	def := cfg.DefaultLocale()
 	media := func(src string) (string, int, int) {
@@ -605,6 +660,7 @@ func BuildModel(cfg *config.Config, statuses map[string]status.State) (*Model, e
 			Search:     cfg.Site.Search == nil || *cfg.Site.Search,
 			ShowVer:    cfg.Site.ShowVer,
 			StatusPoll: statusPoll(cfg),
+			Live:       liveFor(cfg, loc),
 			SiteTitle:  tr(cfg.Site.Title, loc, def),
 			Logo:       AppURL(cfg.Site.Logo.Light),
 			Favicon:    AppURL(cfg.Site.Favicon.Light),
@@ -711,6 +767,7 @@ func BuildModel(cfg *config.Config, statuses map[string]status.State) (*Model, e
 					card.Status = statusOf(cfg, statuses, s.ID)
 					card.StatusID = statusSlot(cfg, s.ID)
 					card.StatusLabel, card.StatusHref, card.StatusA11y = statusMeta(cfg, loc, card.Status, s, statuses[s.ID].Key)
+					card.LiveKey, card.LiveName = liveSlot(cfg, s, loc, def)
 				}
 				// The note lives on the detail page only, so an on-demand card
 				// leads there even with nothing else to show.
@@ -774,6 +831,7 @@ func BuildModel(cfg *config.Config, statuses map[string]status.State) (*Model, e
 				if !dv.Off && !s.OnDemand {
 					dv.Status = statusOf(cfg, statuses, s.ID)
 					dv.StatusID = statusSlot(cfg, s.ID)
+					dv.LiveKey, dv.LiveName = liveSlot(cfg, s, loc, def)
 				}
 				for _, img := range s.Images {
 					url, w, h := media(img.Src)

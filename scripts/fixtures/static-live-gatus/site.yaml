@@ -1,0 +1,6 @@
+# A static export whose pills the browser reads from a Gatus, for
+# scripts/export-live.mjs, which answers on 8199 with src/internal/status/testdata/live.
+title: Live
+url: http://static.example.org
+locales: [en]
+status: {gatus: "http://127.0.0.1:8199"}

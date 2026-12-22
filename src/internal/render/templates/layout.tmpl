@@ -117,8 +117,11 @@
 <script src="{{asset "nav.js"}}" defer></script>
 <script src="{{asset "about.js"}}" defer></script>
 <script src="{{asset "theme.js"}}" defer></script>
-{{if .StatusPoll}}<script src="{{asset "status.js"}}" defer data-poll="{{.StatusPoll}}"></script>
-{{end}}</body>
+{{with .Live}}{{/* An exported page: one pill per level, inert until
+     status-live.js clones the one a service needs into its slot. */}}<template id="status-pills">{{range .Pills}}{{if $.Live.Linked}}<a class="status-pill status-{{.Level}}" data-level="{{.Level}}" data-a11y="{{.Suffix}}" target="_blank" rel="noopener"><span class="dot" aria-hidden="true"></span>{{template "word" .Label}}</a>{{else}}<span class="status-pill status-{{.Level}}" data-level="{{.Level}}"><span class="dot" aria-hidden="true"></span>{{template "word" .Label}}</span>{{end}}{{end}}</template>
+<script src="{{asset "status-live.js"}}" defer data-poll="{{$.StatusPoll}}" data-provider="{{.Provider}}" data-url="{{.URL}}"{{if .Slug}} data-slug="{{.Slug}}"{{end}} data-base="{{.Base}}"></script>
+{{else}}{{if .StatusPoll}}<script src="{{asset "status.js"}}" defer data-poll="{{.StatusPoll}}"></script>
+{{end}}{{end}}</body>
 </html>
 {{end}}
 
@@ -135,7 +138,7 @@
 
      An on-demand service gets the mark in the pill's place, with or without a
      monitor, and no slot: status.js has nothing of its own to swap. */}}
-{{define "statuspill"}}{{if .OnDemand}}<span class="ondemand-mark">{{template "word" .OnDemandLabel}}</span>{{else if .StatusID}}<span class="status-slot" data-status="{{.StatusID}}">{{if .Status}}{{if .StatusHref}}<a class="status-pill status-{{.Status}}" href="{{.StatusHref}}" target="_blank" rel="noopener" aria-label="{{.StatusA11y}}"><span class="dot" aria-hidden="true"></span>{{template "word" .StatusLabel}}</a>{{else}}<span class="status-pill status-{{.Status}}"><span class="dot" aria-hidden="true"></span>{{template "word" .StatusLabel}}</span>{{end}}{{end}}</span>{{end}}{{end}}
+{{define "statuspill"}}{{if .OnDemand}}<span class="ondemand-mark">{{template "word" .OnDemandLabel}}</span>{{else if .StatusID}}<span class="status-slot" data-status="{{.StatusID}}"{{if .LiveKey}} data-key="{{.LiveKey}}" data-name="{{.LiveName}}"{{end}}>{{if .Status}}{{if .StatusHref}}<a class="status-pill status-{{.Status}}" href="{{.StatusHref}}" target="_blank" rel="noopener" aria-label="{{.StatusA11y}}"><span class="dot" aria-hidden="true"></span>{{template "word" .StatusLabel}}</a>{{else}}<span class="status-pill status-{{.Status}}"><span class="dot" aria-hidden="true"></span>{{template "word" .StatusLabel}}</span>{{end}}{{end}}</span>{{end}}{{end}}
 
 {{/* A long text field, already rendered to markdown blocks. The wrapper exists
      only to carry lang and dir, so it appears only when the text is not in the

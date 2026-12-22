@@ -67,9 +67,20 @@ func Run(cfgDir, assetsDir, out string) (int, error) {
 		return 0, fmt.Errorf("export: site.url: %w", err)
 	}
 	if addr := cfg.Site.StatusAddress(); addr != "" {
-		log.Printf("export: status pills need a server to poll %s; the exported pages carry none", addr)
-		var none config.Site
-		cfg.Site.Status = none.Status
+		if u, err := url.Parse(addr); err == nil {
+			addr = u.Redacted()
+		}
+		if why := notLive(cfg); why != "" {
+			log.Printf("export: the pages carry no status pills: %s", why)
+			var none config.Site
+			cfg.Site.Status = none.Status
+		} else {
+			cfg.LiveStatus = true
+			if u, _ := url.Parse(addr); u.Scheme == "http" && site.Scheme == "https" {
+				log.Printf("export: status pills read %s from the browser; a page served over https cannot fetch http, so browsers will block it as mixed content", addr)
+			}
+			log.Printf("export: status pills are read live from %s by the visitor's browser; it has to answer this site with CORS or be served under its domain", addr)
+		}
 	}
 	m, err := render.BuildModel(cfg, nil)
 	if err != nil {
@@ -252,4 +263,32 @@ func (e *exporter) walk(dir, prefix string, seen map[string]bool) error {
 		}
 		return fmt.Errorf("export: /%s answered %d", name, rec.Code)
 	})
+}
+
+// notLive says why the visitor's browser cannot read this monitor itself, or
+// nothing when it can. A browser holds no secret, trusts no private CA and
+// skips no verification, and only Gatus and Kuma answer in a shape
+// status-live.js reads.
+func notLive(cfg *config.Config) string {
+	st := cfg.Site.Status
+	switch p := cfg.Site.StatusProvider(); {
+	case p != "gatus" && p != "kuma":
+		return fmt.Sprintf("status.provider %s needs a server to read it; only gatus and kuma are read from the browser", p)
+	case st.TokenFile != "":
+		return "status.token_file is a secret, and a browser would publish it"
+	case st.Insecure:
+		return "status.insecure asks to verify nothing, which a browser will not do"
+	case st.CA != "":
+		return "status.ca names an authority the visitor's browser does not trust"
+	}
+	u, err := url.Parse(cfg.Site.StatusAddress())
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "the status address is not one a browser can fetch"
+	}
+	// The address lands in every page and in the CSP, so a user and password
+	// written into it would be published with them.
+	if u.User != nil {
+		return "the status address carries credentials, and the pages would publish them"
+	}
+	return ""
 }
