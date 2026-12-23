@@ -11,7 +11,7 @@
 //
 // Usage: node scripts/layout.mjs [demo] [longname] [locales] [example] [states] [many] [leave]
 import { readFileSync } from "node:fs";
-import { chromium, firefox } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const arg = (i, env, port) =>
   (process.argv[i] ?? process.env[env] ?? `http://127.0.0.1:${port}/`).replace(
@@ -41,17 +41,36 @@ const THEMES = [
 ];
 
 let failures = 0;
+// A check that cannot run in this engine says so rather than fail or hang.
+class Skip extends Error {}
 const check = async (what, fn) => {
+  let timer;
   try {
-    await fn();
+    // One stuck check used to hold the whole file for hours; a minute is ten
+    // times the slowest one.
+    await Promise.race([
+      fn(),
+      new Promise((_, no) => {
+        timer = setTimeout(() => no(new Error("no answer in 60s")), 60000);
+      }),
+    ]);
     console.log(`  ok    ${what}`);
   } catch (e) {
-    failures++;
-    console.log(`  FAIL  ${what}\n        ${e.message}`);
+    if (e instanceof Skip) {
+      console.log(`  skip  ${what}\n        ${e.message}`);
+    } else {
+      failures++;
+      console.log(`  FAIL  ${what}\n        ${e.message}`);
+    }
+  } finally {
+    clearTimeout(timer);
   }
 };
 
-const browser = await chromium.launch();
+// CAIRN_ENGINE=webkit or firefox runs the whole file in that engine: the
+// placeholder fit and the strip sizing were only ever measured in Chromium.
+const ENGINE = { chromium, firefox, webkit }[process.env.CAIRN_ENGINE || "chromium"];
+const browser = await ENGINE.launch();
 
 // A context per width and theme. The stored theme goes in before any page
 // script runs, the way a returning visitor's localStorage would.
@@ -85,6 +104,8 @@ const contextFor = async (width, theme, extra = {}) => {
   return contexts.get(key);
 };
 const open = async (url, width, theme = THEMES[0], extra) => {
+  if (extra?.javaScriptEnabled === false && ENGINE === firefox)
+    throw new Skip("Playwright cannot evaluate in a Firefox page with JavaScript off");
   const page = await (await contextFor(width, theme, extra)).newPage();
   await page.goto(url);
   await page.evaluate(() => document.fonts.ready);
@@ -286,6 +307,7 @@ const rules = () => {
   const accent = getComputedStyle(probe).color;
   probe.remove();
   return {
+    client: document.body.clientWidth,
     col,
     menuBorder: parseFloat(getComputedStyle(menu).borderTopWidth),
     rule:
@@ -353,7 +375,10 @@ for (const width of WIDE) {
         throw new Error(
           `the diamond is ${m.diamond.color}, the accent ${m.accent}`,
         );
-      const want = { 1280: [129, 1137], 1440: [209, 1217] }[width];
+      // 1008px centred in the body, which a reserved scrollbar gutter
+      // narrows in Chromium (html still reports the full width) and an overlay
+      // scrollbar does not in WebKit or Firefox.
+      const want = [(m.client - 1008) / 2, (m.client + 1008) / 2];
       if (!near(m.col.start, want[0]) || !near(m.col.end, want[1]))
         throw new Error(`the column is ${m.col.start} to ${m.col.end}`);
       if (m.footBorder)
@@ -445,9 +470,11 @@ const brandLines = () => {
           x.bottom > tr.top
         ),
     ),
+    // A pixel of slack: Firefox rounds Fraunces' two lines to 49px in a 48px
+    // box, the descenders whole on screen.
     whole:
-      b.scrollWidth <= b.clientWidth &&
-      b.scrollHeight <= b.clientHeight &&
+      b.scrollWidth <= b.clientWidth + 1 &&
+      b.scrollHeight <= b.clientHeight + 1 &&
       getComputedStyle(b).textOverflow !== "ellipsis",
     toolsBelow: tr.top >= br.bottom - 1,
     beside: tr.top < br.bottom && tr.bottom > br.top && tr.left >= br.right - 1,
@@ -945,7 +972,10 @@ for (const width of WIDTHS) {
       const ctx = await fresh(width);
       const p = await ctx.newPage();
       await p.goto(`${DEMO}fr/`);
-      await p.click("#about-x");
+      // From the keyboard: a click does not focus a button in WebKit, so a
+      // mouse there has no focus to lose in the first place.
+      await p.focus("#about-x");
+      await p.keyboard.press("Enter");
       // the note fades before it goes, reduced motion included
       await p.waitForFunction(() => document.documentElement.hasAttribute("data-noabout"), null, { timeout: 2000 }).catch(() => {});
       const now = await p.evaluate(fold);
