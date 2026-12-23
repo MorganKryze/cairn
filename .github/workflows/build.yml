@@ -167,6 +167,42 @@ jobs:
           static=$(mktemp -d)
           /tmp/cairn -config scripts/fixtures/static -base-path /tools -export "$static"
           node scripts/export.mjs "$static"
+          live=$(mktemp -d)
+          /tmp/cairn -config scripts/fixtures/static-live-gatus -export "$live/gatus"
+          /tmp/cairn -config scripts/fixtures/static-live-kuma -export "$live/kuma"
+          node scripts/export-live.mjs "$live/gatus" "$live/kuma"
+
+  # The layout checks once more in WebKit, Safari's engine: Chromium alone
+  # passed a rail link whose focus ring WebKit left cut by the box. Not
+  # required, and the other suites stay Chromium only; layout.mjs measures
+  # what engines draw differently.
+  webkit:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.go != 'false' || needs.changes.outputs.web != 'false') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: stable
+      - name: measure the layout in WebKit
+        run: |
+          npm --silent install --no-save --no-package-lock playwright
+          npx --yes playwright install --with-deps webkit
+          go build -o /tmp/cairn ./src/cmd/cairn
+          /tmp/cairn -config example -addr 127.0.0.1:8090 &
+          /tmp/cairn -config scripts/fixtures/many-categories -addr 127.0.0.1:8091 &
+          /tmp/cairn -config scripts/fixtures/status -addr 127.0.0.1:8092 &
+          /tmp/cairn -config scripts/fixtures/themed -addr 127.0.0.1:8093 &
+          /tmp/cairn -config scripts/fixtures/leave -addr 127.0.0.1:8094 &
+          /tmp/cairn -config scripts/fixtures/states -addr 127.0.0.1:8095 &
+          /tmp/cairn -config demo/config -assets demo/assets -addr 127.0.0.1:8100 &
+          /tmp/cairn -config scripts/fixtures/longname -assets demo/assets -addr 127.0.0.1:8101 &
+          /tmp/cairn -config scripts/fixtures/locales -assets demo/assets -addr 127.0.0.1:8102 &
+          for port in 8090 8091 8092 8093 8094 8095 8100 8101 8102; do
+            for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:$port/healthz >/dev/null && break; sleep 1; done
+          done
+          CAIRN_ENGINE=webkit node scripts/layout.mjs http://127.0.0.1:8100/ http://127.0.0.1:8101/ http://127.0.0.1:8102/ http://127.0.0.1:8090/ http://127.0.0.1:8095/
 
   chart:
     needs: changes
