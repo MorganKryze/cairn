@@ -54,6 +54,9 @@
   };
   // A window made shorter shrinks the box round a current link that stays put.
   addEventListener('resize', () => { if (current) reveal(current); }, { passive: true });
+  // Tab into a link half under the rail's edge: Chromium scrolls it clear,
+  // WebKit leaves its ring cut by the box, so the rail does it itself.
+  toc.addEventListener('focusin', (e) => { if (e.target.matches('a')) reveal(e.target); });
 
   const spy = () => {
     const visible = sections.filter(s => !s.hidden);
