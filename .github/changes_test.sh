@@ -31,6 +31,7 @@ expect testdata "true false true false false" src/internal/render/testdata/golde
 expect chart "false false false true false" charts/cairn/values.yaml
 expect workflow "true true true true true" .github/workflows/build.yml
 expect classifier "true true true true true" .github/changes.sh
+expect parity "true true true true true" .github/browser_parity.sh
 # --no-renames lists both sides of a move; the side left behind under src/ counts.
 expect renamed-out-of-src "true false true false false" src/internal/old.go docs/old.go
 expect accent "true false true false false" "src/internal/render/testdata/café.yml"
