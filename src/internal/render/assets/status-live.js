@@ -10,7 +10,8 @@
 (function () {
   var me = document.currentScript.dataset;
   var tpl = document.getElementById('status-pills');
-  if (!tpl) return;
+  // A 404 page carries the template and no slot: nothing to ask the monitor for.
+  if (!tpl || !document.querySelector('.status-slot')) return;
   var every = (Number(me.poll) || 60) * 1000;
 
   function get(addr) {
