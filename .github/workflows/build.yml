@@ -20,6 +20,7 @@ on:
       - ".github/workflows/build.yml"
       - ".github/changes.sh"
       - ".github/changes_test.sh"
+      - ".github/browser_parity.sh"
   # No paths filter here on purpose: these jobs are required checks, and a
   # required check that never runs leaves a docs-only pull request waiting
   # forever. The `changes` job below skips them by `if:` instead, which
@@ -76,6 +77,8 @@ jobs:
           version: latest
       - name: Classifier cases
         run: bash .github/changes_test.sh
+      - name: Browser suite parity
+        run: bash .github/browser_parity.sh
 
   coverage:
     needs: changes

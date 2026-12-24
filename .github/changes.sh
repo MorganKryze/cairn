@@ -63,7 +63,7 @@ while IFS= read -r f; do
   # A workflow, or this file and its test, decides what runs: changing one
   # runs it all.
   case $f in
-    .github/workflows/* | .github/changes.sh | .github/changes_test.sh) ci=true ;;
+    .github/workflows/* | .github/changes.sh | .github/changes_test.sh | .github/browser_parity.sh) ci=true ;;
   esac
 done <<<"$files"
 
