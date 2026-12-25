@@ -48,3 +48,32 @@ func TestStarterModelAndInit(t *testing.T) {
 		t.Errorf("what cairn -init prints does not load: %v", err)
 	}
 }
+
+// theme.hosting_word: always is one attribute on <html>, which the stylesheet
+// reads to keep the flag's word open; without it the page is what it was.
+func TestHostingWordAlwaysMarksThePage(t *testing.T) {
+	for _, c := range []struct {
+		site string
+		want bool
+	}{
+		{"locales: [en]\n", false},
+		{"locales: [en]\ntheme: {hosting_word: hover}\n", false},
+		{"locales: [en]\ntheme: {hosting_word: always}\n", true},
+	} {
+		dir := testutil.WriteFiles(t, map[string]string{
+			"site.yaml":     c.site,
+			"services.yaml": "- {id: a, url: https://a.example.org, name: A}\n",
+		})
+		cfg, err := config.Load(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := BuildModel(cfg, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(m.Pages["en"].HTML), `data-hosting-word="always"`); got != c.want {
+			t.Errorf("%q: marked %v, want %v", c.site, got, c.want)
+		}
+	}
+}

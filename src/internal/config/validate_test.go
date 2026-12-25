@@ -714,3 +714,25 @@ func TestValidateSiteAccepts(t *testing.T) {
 		}
 	}
 }
+
+func TestHostingWordTakesHoverOrAlways(t *testing.T) {
+	for _, c := range []struct {
+		word string
+		ok   bool
+	}{
+		{"", true}, {"hover", true}, {"always", true},
+		{"Always", false}, // a typo must not fall back to hover in silence
+		{"never", false},
+	} {
+		s := &Site{Locales: []string{"en"}}
+		s.Theme.Accent = "#247b7b"
+		s.Theme.HostingWord = c.word
+		err := validateSite(s, map[string]string{})
+		if c.ok != (err == nil) {
+			t.Errorf("hosting_word %q: err %v", c.word, err)
+		}
+		if err != nil && !strings.Contains(err.Error(), "theme.hosting_word") {
+			t.Errorf("message %q does not name theme.hosting_word", err)
+		}
+	}
+}

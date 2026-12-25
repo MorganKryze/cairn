@@ -1006,12 +1006,13 @@ a.flag::before,
 }
 .card-more::before { inset-inline: calc(-.5rem - 1px); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .flag {
+  /* theme.hosting_word: always keeps the word open, the fold off. */
+  :root:not([data-hosting-word=always]) .flag {
     gap: 0;
     padding-inline-end: .5rem;
     transition: gap .3s cubic-bezier(.2, .7, .3, 1), padding .3s cubic-bezier(.2, .7, .3, 1), color .2s, border-color .2s;
   }
-  .flag-label {
+  :root:not([data-hosting-word=always]) .flag-label {
     max-width: 0;
     overflow: hidden;
     opacity: 0;
@@ -1023,7 +1024,7 @@ a.flag::before,
   /* Folded, a linked flag is 34px wide: its band takes the 8px each side the
      detail glyph takes, and gives them back once the word opens beside the
      pill. */
-  .card:not(:hover, :focus-within) a.flag::before { inset-inline: calc(-.5rem - 1px); }
+  :root:not([data-hosting-word=always]) .card:not(:hover, :focus-within) a.flag::before { inset-inline: calc(-.5rem - 1px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .about-x:active::before { transform: none; }

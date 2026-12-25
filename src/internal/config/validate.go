@@ -18,6 +18,9 @@ func validateSite(site *Site, serviceFiles map[string]string) error {
 			return fmt.Errorf("config: site.yaml: invalid locale %q (expected codes like fr, en, pt-BR)", l)
 		}
 	}
+	if w := site.Theme.HostingWord; w != "" && w != "hover" && w != "always" {
+		return fmt.Errorf("config: site.yaml: theme.hosting_word %q is not one cairn knows (expected hover or always)", w)
+	}
 	if !accentRe.MatchString(site.Theme.Accent) {
 		return fmt.Errorf("config: site.yaml: theme.accent %q is not a hex color (expected e.g. \"#247b7b\")", site.Theme.Accent)
 	}
