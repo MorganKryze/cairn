@@ -57,3 +57,12 @@
   selfhosted: true
   details: |
     The second muted state, so both can be reached from one page.
+
+- id: lan
+  url: https://lan.example.org
+  name: LAN one
+  desc: Only at home.
+  state: lan
+  selfhosted: true
+  details: |
+    A state declared in site.yaml rather than built in.

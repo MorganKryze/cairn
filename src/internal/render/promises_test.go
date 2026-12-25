@@ -77,3 +77,34 @@ func TestHostingWordAlwaysMarksThePage(t *testing.T) {
 		}
 	}
 }
+
+// An operator state draws the badge cairn's own do, with the operator's word
+// and note, falling back to the default locale's like any text, and leaves the
+// card live: its link and its Open button stay.
+func TestAnOperatorStateDrawsItsBadge(t *testing.T) {
+	dir := testutil.WriteFiles(t, map[string]string{
+		"site.yaml":     "locales: [en, fr]\nstates: {lan: {label: {en: LAN only}, note: {en: Home network only., fr: Réseau de la maison.}}}\n",
+		"services.yaml": "- {id: a, url: https://a.example.org, name: A, state: lan}\n",
+	})
+	cfg, err := config.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := BuildModel(cfg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	en, fr := string(m.Pages["en"].HTML), string(m.Pages["fr"].HTML)
+	for _, want := range []string{`class="card-badge card-badge-lan"`, ">LAN only<", "Home network only.", `href="https://a.example.org"`} {
+		if !strings.Contains(en, want) {
+			t.Errorf("en lacks %s", want)
+		}
+	}
+	if strings.Contains(en, "card-off") {
+		t.Error("the card is muted, as if the state disabled it")
+	}
+	// No French label: the English one, marked as English.
+	if !strings.Contains(fr, `<span lang="en">LAN only</span>`) || !strings.Contains(fr, "Réseau de la maison.") {
+		t.Error("fr does not fall back to the English label, marked, beside its own note")
+	}
+}

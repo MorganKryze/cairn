@@ -31,18 +31,36 @@ var states = []State{StateSoon, StateRetired, StateBeta, StateDeprecated, StateN
 // no Open button, and a muted card.
 func (s State) Disables() bool { return s == StateSoon || s == StateRetired }
 
+// StateDef is one state an operator adds in site.yaml: the badge's word and
+// the note it opens, each translatable like any other text.
+type StateDef struct {
+	Label LString `yaml:"label"`
+	Note  LString `yaml:"note"`
+}
+
+// Builtin reports whether the state is one of cairn's own five.
+func (s State) Builtin() bool {
+	for _, k := range states {
+		if s == k {
+			return true
+		}
+	}
+	return false
+}
+
+// A state that is not built in is kept if it is shaped like an id: whether
+// site.yaml declares it is only known once both files are read, so Load checks
+// that, with the services already parsed.
 func (s *State) UnmarshalYAML(n *yaml.Node) error {
 	var v string
 	if err := n.Decode(&v); err != nil {
 		return err
 	}
-	for _, k := range states {
-		if v == string(k) {
-			*s = k
-			return nil
-		}
+	if st := State(v); st.Builtin() || idRe.MatchString(v) {
+		*s = st
+		return nil
 	}
-	return fmt.Errorf("unknown state %q (expected one of: %s)", v, statesList())
+	return fmt.Errorf("unknown state %q (expected one of: %s, or one declared under states: in site.yaml)", v, statesList())
 }
 
 func statesList() string {

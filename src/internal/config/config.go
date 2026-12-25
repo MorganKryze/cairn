@@ -169,6 +169,10 @@ type Site struct {
 	Credit  *bool              `yaml:"credit"`       // the footer "powered by cairn"; nil means true
 	ShowVer bool               `yaml:"show_version"` // print the running version beside the credit; off by default
 	Strings map[string]LString `yaml:"strings"`
+	// States adds service states of the operator's own beside cairn's five,
+	// keyed by the id a service's state: names. Badge only: a word and the
+	// note its badge opens, per locale; none of them disables a card.
+	States map[string]StateDef `yaml:"states"`
 	// Security fills /.well-known/security.txt. These three keys are the
 	// operator's; Expires, Canonical and Preferred-Languages are cairn's to
 	// compute, so the served file cannot go stale.
@@ -637,6 +641,11 @@ func Load(dir string) (*Config, error) {
 	}
 	if err := validateSite(&site, definedIn); err != nil {
 		return nil, err
+	}
+	for _, s := range services {
+		if _, ok := site.States[string(s.State)]; s.State != StateNone && !s.State.Builtin() && !ok {
+			return nil, fmt.Errorf("config: service %q: unknown state %q (expected one of: %s, or one declared under states: in site.yaml)", s.ID, s.State, statesList())
+		}
 	}
 
 	cfg := &Config{

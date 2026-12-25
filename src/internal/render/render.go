@@ -251,7 +251,20 @@ func stateNote(cfg *config.Config, s config.Service, loc, def string) locText {
 	if t := tr(s.StateNote, loc, def); t.Text != "" {
 		return t
 	}
+	if d, ok := cfg.Site.States[string(s.State)]; ok {
+		return tr(d.Note, loc, def)
+	}
 	return ui(cfg, loc, "state."+string(s.State)+".note")
+}
+
+// stateWord is a badge's word: cairn's own string for its five states, the
+// operator's label, falling back across locales like any text, for one
+// site.yaml adds.
+func stateWord(cfg *config.Config, st config.State, loc, def string) locText {
+	if d, ok := cfg.Site.States[string(st)]; ok {
+		return tr(d.Label, loc, def)
+	}
+	return ui(cfg, loc, "state."+string(st))
 }
 
 func proseOf(t locText, ctx mdCtx) prose {
@@ -760,7 +773,7 @@ func BuildModel(cfg *config.Config, statuses map[string]status.State) (*Model, e
 				}
 				if s.State != config.StateNone {
 					card.State = string(s.State)
-					card.StateLabel = ui(cfg, loc, "state."+string(s.State))
+					card.StateLabel = stateWord(cfg, s.State, loc, def)
 					card.StateNote = stateNote(cfg, s, loc, def)
 					card.NoteID = "note-" + s.ID
 				}
@@ -828,7 +841,7 @@ func BuildModel(cfg *config.Config, statuses map[string]status.State) (*Model, e
 				}
 				if s.State != config.StateNone {
 					dv.State = string(s.State)
-					dv.StateLabel = ui(cfg, loc, "state."+string(s.State))
+					dv.StateLabel = stateWord(cfg, s.State, loc, def)
 					dv.StateNote = stateNote(cfg, s, loc, def)
 				}
 				if !dv.Off && !s.OnDemand {
