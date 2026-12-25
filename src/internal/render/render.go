@@ -305,6 +305,8 @@ type pageView struct {
 	// StatusPoll is how often, in seconds, status.js refetches the page to swap
 	// the pills. Zero on a site with no monitor, where the script never ships.
 	StatusPoll int
+	// WordAlways keeps the hosting flag's word open on a pointer screen too.
+	WordAlways bool
 	// Live is set on an exported page whose pills status-live.js fills: the
 	// script reads Provider at URL (and Slug, for Kuma) and clones one of Pills.
 	Live              *livePills
@@ -660,6 +662,7 @@ func BuildModel(cfg *config.Config, statuses map[string]status.State) (*Model, e
 			Search:     cfg.Site.Search == nil || *cfg.Site.Search,
 			ShowVer:    cfg.Site.ShowVer,
 			StatusPoll: statusPoll(cfg),
+			WordAlways: cfg.Site.Theme.HostingWord == "always",
 			Live:       liveFor(cfg, loc),
 			SiteTitle:  tr(cfg.Site.Title, loc, def),
 			Logo:       AppURL(cfg.Site.Logo.Light),

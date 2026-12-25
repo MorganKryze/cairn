@@ -153,7 +153,11 @@ type Site struct {
 	Locales []string `yaml:"locales"`
 	Theme   struct {
 		Accent string `yaml:"accent"`
-		Font   struct {
+		// HostingWord is when a pointer screen shows the hosting flag's word:
+		// on hover (empty, the default since 1.25.1) or always. A touch screen
+		// shows it always either way, having no hover to wait for.
+		HostingWord string `yaml:"hosting_word"`
+		Font        struct {
 			Family string `yaml:"family"`
 			File   string `yaml:"file"`
 		} `yaml:"font"`

@@ -1089,6 +1089,30 @@ for (const width of WIDTHS) {
     },
   );
 }
+// theme.hosting_word: always, which the server marks on <html>: the word open
+// at rest with a mouse as well, still on the pill's row.
+for (const width of WIDTHS) {
+  await check(
+    `with hosting_word always the word shows at rest with a mouse at ${width}px`,
+    async () => {
+      const bad = [];
+      for (const url of FOOTED) {
+        const p = await open(url, width, THEMES[0], MOUSE);
+        await p.evaluate(() => {
+          document.documentElement.dataset.hostingWord = "always";
+        });
+        await p.mouse.move(0, 0);
+        await p.evaluate(settle);
+        for (const f of await p.evaluate(flagWords, ".card .flag")) {
+          if (!f.painted) bad.push(`"${f.word}" ${f.how} on ${url}`);
+          if (!f.oneRow) bad.push(`"${f.word}" takes a second row on ${url}`);
+        }
+        await p.close();
+      }
+      if (bad.length) throw new Error([...new Set(bad)].slice(0, 6).join("; "));
+    },
+  );
+}
 for (const width of PHONES) {
   await check(
     `on a touch screen the hosting word shows at rest at ${width}px`,
