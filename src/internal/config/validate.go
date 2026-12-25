@@ -21,6 +21,26 @@ func validateSite(site *Site, serviceFiles map[string]string) error {
 	if w := site.Theme.HostingWord; w != "" && w != "hover" && w != "always" {
 		return fmt.Errorf("config: site.yaml: theme.hosting_word %q is not one cairn knows (expected hover or always)", w)
 	}
+	blank := func(l LString) bool {
+		for _, v := range l {
+			if strings.TrimSpace(v) != "" {
+				return false
+			}
+		}
+		return true
+	}
+	for id, def := range site.States {
+		switch {
+		case !idRe.MatchString(id):
+			return fmt.Errorf("config: site.yaml: states: %q is not an id (expected lowercase letters, digits and dashes, e.g. internal)", id)
+		case State(id).Builtin():
+			return fmt.Errorf("config: site.yaml: states: %q is one of cairn's own; change its wording with strings: state.%s and state.%s.note", id, id, id)
+		case blank(def.Label):
+			return fmt.Errorf("config: site.yaml: states.%s has no label (expected label: Internal  or  label: {en: …, fr: …})", id)
+		case blank(def.Note):
+			return fmt.Errorf("config: site.yaml: states.%s has no note, and its badge opens one (expected note: what the state means for a visitor)", id)
+		}
+	}
 	if !accentRe.MatchString(site.Theme.Accent) {
 		return fmt.Errorf("config: site.yaml: theme.accent %q is not a hex color (expected e.g. \"#247b7b\")", site.Theme.Accent)
 	}

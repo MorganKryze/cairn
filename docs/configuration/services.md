@@ -21,7 +21,7 @@ Any text field accepts a plain string or a per-locale map; see
 | `icon`       | no       | neutral glyph    | Slug, URL or `/assets` path, or `{light, dark}` for a [monochrome mark](theming.md#artwork-that-cannot-serve-both-themes); see [Icons](../recipes/icons.md). |
 | `tags`       | no       | `[]`             | Extra search words, invisible on the page. Add synonyms in every language.                                                                                   |
 | `selfhosted` | no       | none             | `true` if you run it yourself, `false` if hosted elsewhere; shows a flag on the card. See [Hosting flag](#hosting-flag).                                     |
-| `state`      | no       | none             | `soon`, `retired`, `beta`, `deprecated` or `new`; a badge on the card. See [Where a service stands](#where-a-service-stands).                                |
+| `state`      | no       | none             | `soon`, `retired`, `beta`, `deprecated`, `new`, or one you declare in site.yaml; a badge on the card. See [Where a service stands](#where-a-service-stands). |
 | `state_note` | no       | the state's note | One line saying what the state means for this service, localized; replaces the built-in note. Needs `state`.                                                 |
 | `sign_in`    | no       | `false`          | `true` if a visitor will need an account; a lock after the name, a note on the detail page. See [Behind a sign-in](#behind-a-sign-in).                       |
 | `on_demand`  | no       | `false`          | `true` if a proxy starts the service on the first request; a neutral mark instead of a status pill. See [Started on demand](#started-on-demand).             |
@@ -177,6 +177,41 @@ since there is no badge for it to explain:
 
 ```text
 config: services.yaml line 1: service "forge" has a state_note but no state (expected: state: soon / retired / beta / deprecated / new, beside the note)
+```
+
+### A state of your own
+
+When none of the five says it, declare one under `states:` in site.yaml, with
+the word its badge shows and the note that badge opens. Both translate like
+every other text:
+
+```yaml
+# site.yaml
+states:
+  lan:
+    label: { en: LAN only, fr: Réseau local }
+    note:
+      en: Reachable from the home network, not from outside.
+      fr: Joignable depuis le réseau de la maison, pas de l'extérieur.
+```
+
+```yaml
+# services.yaml
+- id: nas
+  url: https://nas.home.arpa
+  name: NAS
+  state: lan
+```
+
+A state of your own only adds the badge, in a neutral colour: the card keeps
+its link, its pill and its Open button, and the service still needs a `url`.
+`state_note` replaces its note for one service, as for the others. An id is
+lowercase letters, digits and dashes, and cannot be one of the five: to reword
+those, use `strings:` with `state.beta` and `state.beta.note`. A service that
+names a state nobody declared stops the start:
+
+```text
+config: service "nas": unknown state "lan" (expected one of: soon, retired, beta, deprecated, new, or one declared under states: in site.yaml)
 ```
 
 ## Behind a sign-in

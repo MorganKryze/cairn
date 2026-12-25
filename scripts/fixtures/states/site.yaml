@@ -11,3 +11,9 @@ locales: [en]
 search: false
 status:
   gatus: https://status.example.org
+# A state of the operator's own, so its badge is held to the contrast and the
+# note behaviour cairn's five are.
+states:
+  lan:
+    label: LAN only
+    note: Reachable from the home network, not from outside.

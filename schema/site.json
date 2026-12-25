@@ -213,6 +213,20 @@
       "additionalProperties": { "$ref": "#/definitions/lstring" },
       "description": "Overrides for built-in UI strings, keyed like search.placeholder."
     },
+    "states": {
+      "type": "object",
+      "description": "Service states of your own beside the five built in, keyed by the id a service's state names. Badge only: none disables a card.",
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$", "not": { "enum": ["soon", "retired", "beta", "deprecated", "new"] } },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "note"],
+        "properties": {
+          "label": { "$ref": "#/definitions/lstring", "description": "The badge's word." },
+          "note": { "$ref": "#/definitions/lstring", "description": "What the state means for a visitor, shown when the badge is opened." }
+        }
+      }
+    },
     "security": {
       "type": "object",
       "additionalProperties": false,

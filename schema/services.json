@@ -93,8 +93,9 @@
       },
       "state": {
         "type": "string",
-        "enum": ["soon", "retired", "beta", "deprecated", "new"],
-        "description": "Where the service stands, as you declare it. soon and retired take the link away entirely and mute the card; beta, deprecated and new only add the badge. url is optional with soon and retired."
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "examples": ["soon", "retired", "beta", "deprecated", "new"],
+        "description": "Where the service stands, as you declare it. soon and retired take the link away entirely and mute the card; beta, deprecated and new only add the badge. url is optional with soon and retired. Any other id has to be declared under states: in site.yaml, and only adds the badge."
       },
       "state_note": {
         "$ref": "#/definitions/lstring",
